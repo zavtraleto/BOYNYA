@@ -9,6 +9,8 @@
 height = 1.8
 
 [node name="Player" type="CharacterBody3D" unique_id=1977613840]
+collision_layer = 4
+collision_mask = 1
 script = ExtResource("1_qhqgy")
 thrown_mushroom_scene = ExtResource("2_dqkch")
 

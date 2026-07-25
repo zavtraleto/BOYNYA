@@ -1,5 +1,8 @@
 [gd_scene format=3 uid="uid://b7ap2s7vx2v8b"]
 
+[ext_resource type="PackedScene" uid="uid://cde6hqniibsg6" path="res://scenes/lamp.tscn" id="1_lamp"]
+[ext_resource type="Script" uid="uid://ctsy11qr18fep" path="res://lamp.gd" id="2_lampscript"]
+
 [sub_resource type="Environment" id="Environment_tf001"]
 background_mode = 1
 background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
@@ -48,12 +51,18 @@ use_collision = true
 size = Vector3(5.9406433, 48.372597, 4.7106934)
 
 [node name="SpotLight3D" type="SpotLight3D" parent="." unique_id=1960650963]
-transform = Transform3D(1, 0, 0, 0, -2.3380306e-07, 1, 0, -1, -2.3380306e-07, 1.0711908, 12.325352, 3.6407433)
-visible = false
+transform = Transform3D(1, 0, 0, 0, -2.3380306e-07, 1, 0, -1, -2.3380306e-07, 1.0711908, 12.325352, 5.2506113)
 light_color = Color(0.9604127, 0.8215995, 0.5493854, 1)
-light_energy = 0.05
+light_energy = 3.0
 shadow_bias = 0.3
 shadow_blur = 0.0
 spot_range = 37.059418
 spot_attenuation = -0.95
 spot_angle = 79.18764
+script = ExtResource("2_lampscript")
+
+[node name="DebugLampA" parent="." unique_id=2068934865 instance=ExtResource("1_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.6, 22)
+
+[node name="DebugLampB" parent="." unique_id=717066319 instance=ExtResource("1_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.161825, 4.299649, 19.032732)

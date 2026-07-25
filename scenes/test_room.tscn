@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://tvr07chyhhgr"]
+
+[ext_resource type="PackedScene" uid="uid://cde6hqniibsg6" path="res://scenes/lamp.tscn" id="1_lamp"]
+[ext_resource type="PackedScene" uid="uid://ooo2i5xuoknd" path="res://scenes/creature.tscn" id="2_crea"]
+
+[sub_resource type="Environment" id="Environment_room"]
+background_mode = 1
+background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.09, 0.1, 1)
+ambient_light_energy = 0.0
+tonemap_mode = 4
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.1
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+fog_light_energy = 0.0
+fog_density = 0.05
+
+[node name="TestRoom" type="Node3D" unique_id=740337742]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2065812068]
+environment = SubResource("Environment_room")
+
+[node name="Floor" type="CSGBox3D" parent="." unique_id=2125121742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(36, 1, 36)
+
+[node name="WallNorth" type="CSGBox3D" parent="." unique_id=259423094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 17.5)
+use_collision = true
+size = Vector3(36, 6, 1)
+
+[node name="WallSouth" type="CSGBox3D" parent="." unique_id=1459399516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -17.5)
+use_collision = true
+size = Vector3(36, 6, 1)
+
+[node name="WallEast" type="CSGBox3D" parent="." unique_id=1680486159]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 3, 0)
+use_collision = true
+size = Vector3(1, 6, 36)
+
+[node name="WallWest" type="CSGBox3D" parent="." unique_id=789919320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 3, 0)
+use_collision = true
+size = Vector3(1, 6, 36)
+
+[node name="ColumnA" type="CSGBox3D" parent="." unique_id=1419836489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3, 4)
+use_collision = true
+size = Vector3(3, 6, 3)
+
+[node name="ColumnB" type="CSGBox3D" parent="." unique_id=985143565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3, -6)
+use_collision = true
+size = Vector3(3, 6, 3)
+
+[node name="Divider" type="CSGBox3D" parent="." unique_id=162107398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3, 11)
+use_collision = true
+size = Vector3(1, 6, 10)
+
+[node name="LampB" parent="." unique_id=400093332 instance=ExtResource("1_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1.8, -11)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1363742997]
+transform = Transform3D(1, 0, 0, 0, 0.27927518, 0.9602111, 0, -0.9602111, 0.27927518, -4.3917837, 13.515414, 11.306492)
+
+[node name="Creature1" parent="." unique_id=2082877519 instance=ExtResource("2_crea")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2.25, -12)
+
+[node name="Creature2" parent="." unique_id=1814711226 instance=ExtResource("2_crea")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.594822, 2.25, 12)
+
+[node name="Creature4" parent="." unique_id=129397151 instance=ExtResource("2_crea")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.25, 12.204308)

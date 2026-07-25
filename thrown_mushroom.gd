@@ -1,16 +1,15 @@
 extends RigidBody3D
 class_name Svetovik
 
-## Thrown light. Flies, sticks to the first surface it hits, then instances a
-## lamp (glows + joins the "lights" group so creatures re-flow toward it), and
-## dies after an unpredictable lifetime — light and mushroom vanish together.
+## Thrown light. Flies, sticks to the first surface it hits, then instances a lamp
+## configured as a BATTERY — full charge, no regen — that glows and joins the "lights"
+## group so creatures re-flow toward it. It stays lit until something drinks it empty
+## (enemies later; the debug K key for now); drained to nothing it goes dark and frees.
 ## One-way commit: once thrown it can't be picked back up.
 
 const LAMP_SCENE := preload("res://scenes/lamp.tscn")
 
 @export var display_name := "Svetovik"
-@export var life_min := 12.0     ## min glow time before it dies (never a constant)
-@export var life_max := 18.0     ## max glow time
 @export var glow_color := Color(0.45, 0.95, 0.4)   ## eerie swamp-green the stuck light casts (matches the mesh emission)
 
 var _stuck := false
@@ -42,12 +41,14 @@ func _stick() -> void:
 	# Freeze in place — it stays where it landed (no normal-alignment; reads as stuck).
 	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	freeze = true
-	# Glow: the lamp child joins the "lights" group via lamp.gd and sits at the mushroom.
-	# Tint only this Svetovik's light (static lamps keep their own color).
+	# Battery: a lamp with no regeneration. It sits at full charge and only dims when a
+	# drinker pulls on it. Its visible source is this mushroom's own mesh, which the lamp
+	# dims in lockstep. Tint only this Svetovik's light (static lamps keep their color).
 	var lamp := LAMP_SCENE.instantiate()
 	lamp.light_color = glow_color
+	lamp.regen_rate = 0.0
+	lamp.glow_mesh = $MeshInstance3D
 	add_child(lamp)
-	# Die after an unpredictable lifetime; freeing takes the light with it, which
-	# auto-leaves the group and makes the creature re-flow away.
-	await get_tree().create_timer(randf_range(life_min, life_max)).timeout
-	queue_free()
+	# Drained empty, the lamp emits light_died; freeing takes the light with it, which
+	# auto-leaves the group and makes any creature re-flow away.
+	lamp.light_died.connect(queue_free)

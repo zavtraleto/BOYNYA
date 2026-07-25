@@ -24,6 +24,10 @@ enum State { NORMAL, HANGING, MANTLING }
 @export var toss_arc_up := 0.55          ## upward lob at zero charge — the close parabola
 @export var throw_arc_up := 0.05         ## upward lob at full charge — the flat baseball line
 
+@export_group("Debug")
+@export var debug_drink_rate := 1.5      ## K: energy/sec the debug drain pulls (must exceed a lamp's regen_rate so d > r)
+@export var debug_regen_rate := 2.0      ## L: energy/sec the debug refill pushes
+
 @onready var camera: Camera3D = $Camera3D
 @onready var interact_ray: RayCast3D = $Camera3D/RayCast3D
 @onready var hand: Node3D = $Camera3D/Hand
@@ -144,9 +148,46 @@ func _update_crosshair() -> void:
 	var can_grab := held_visual == null and target != null and target.has_method("grab")
 	hud.set_target_highlight(can_grab)
 
+func _debug_lamp_controls(delta: float) -> void:
+	# DEV ONLY: stand in for a creature until they exist. K drains the aimed lamp, L
+	# refills it. Retire this (and the two input actions) once creatures drink for real.
+	var draining := Input.is_action_pressed("debug_drain")
+	var regening := Input.is_action_pressed("debug_regen")
+	if not draining and not regening:
+		return
+	var lamp := _aimed_lamp()
+	if lamp == null:
+		return
+	if draining and lamp.has_method("drink"):
+		lamp.drink(debug_drink_rate)
+	if regening and lamp.has_method("debug_add_energy"):
+		lamp.debug_add_energy(debug_regen_rate * delta)
+
+func _aimed_lamp() -> Node3D:
+	# Lights carry no collider, so aim by angle instead of a raycast: pick the lamp
+	# whose direction sits closest to where the camera looks, within a small cone. Scans
+	# "lamps" (all lamps) not "lights" (lit only), so a dead lamp stays targetable for L.
+	var cam_origin := camera.global_position
+	var cam_forward := -camera.global_transform.basis.z
+	var best: Node3D = null
+	var best_dot := cos(deg_to_rad(12.0))
+	for node in get_tree().get_nodes_in_group("lamps"):
+		var lamp := node as Node3D
+		if lamp == null:
+			continue
+		var to_lamp := lamp.global_position - cam_origin
+		if to_lamp.length() < 0.01:
+			continue
+		var d := cam_forward.dot(to_lamp.normalized())
+		if d > best_dot:
+			best_dot = d
+			best = lamp
+	return best
+
 func _physics_process(delta: float) -> void:
 	_update_charge(delta)
 	_update_crosshair()
+	_debug_lamp_controls(delta)
 
 	match state:
 		State.NORMAL:
