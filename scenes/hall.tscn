@@ -1,0 +1,280 @@
+[gd_scene format=3 uid="uid://bcbkavpu0nv7e"]
+
+[sub_resource type="Environment" id="Environment_c5308"]
+background_mode = 1
+background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.09, 0.1, 1)
+ambient_light_energy = 0.03
+tonemap_mode = 4
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+fog_light_energy = 0.0
+fog_density = 0.03
+
+[node name="Hall" type="Node3D" unique_id=1927689664]
+
+[node name="Floor" type="CSGBox3D" parent="." unique_id=1269465342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+use_collision = true
+size = Vector3(150, 2, 150)
+
+[node name="Ceiling" type="CSGBox3D" parent="." unique_id=1216703732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 81, 0)
+use_collision = true
+size = Vector3(150, 2, 150)
+
+[node name="WallSouth" type="CSGBox3D" parent="." unique_id=1003070439]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -76)
+use_collision = true
+size = Vector3(150, 80, 2)
+
+[node name="WallEast" type="CSGBox3D" parent="." unique_id=323377554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 40, 0)
+use_collision = true
+size = Vector3(2, 80, 150)
+
+[node name="WallWest" type="CSGBox3D" parent="." unique_id=1885365831]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -76, 40, 0)
+use_collision = true
+size = Vector3(2, 80, 150)
+
+[node name="WallNorth" type="CSGBox3D" parent="." unique_id=1075141738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 76)
+use_collision = true
+size = Vector3(150, 80, 2)
+
+[node name="Doorway" type="CSGBox3D" parent="WallNorth" unique_id=1842547598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -38, 0)
+operation = 2
+size = Vector3(6, 4, 4)
+
+[node name="CorridorFloor" type="CSGBox3D" parent="." unique_id=636908329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 95)
+use_collision = true
+size = Vector3(10, 2, 40)
+
+[node name="CorridorCeiling" type="CSGBox3D" parent="." unique_id=302931242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 95)
+use_collision = true
+size = Vector3(10, 2, 40)
+
+[node name="CorridorWallEast" type="CSGBox3D" parent="." unique_id=1030398231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2, 95)
+use_collision = true
+size = Vector3(2, 6, 40)
+
+[node name="CorridorWallWest" type="CSGBox3D" parent="." unique_id=740002482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 2, 95)
+use_collision = true
+size = Vector3(2, 6, 40)
+
+[node name="CorridorEndCap" type="CSGBox3D" parent="." unique_id=377661658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 115)
+use_collision = true
+size = Vector3(10, 6, 2)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1030241290]
+environment = SubResource("Environment_c5308")
+
+[node name="LampNear" type="OmniLight3D" parent="." unique_id=1167987144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 12, 40)
+light_color = Color(0.6666667, 0.70980394, 0.6901961, 1)
+light_energy = 3.0
+omni_range = 25.0
+
+[node name="LampFar" type="OmniLight3D" parent="." unique_id=2032083789]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 12, -20)
+light_color = Color(0.6666667, 0.70980394, 0.6901961, 1)
+light_energy = 3.0
+omni_range = 25.0
+
+[node name="LampCorridor" type="OmniLight3D" parent="." unique_id=193300709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5741024, 71.7085)
+light_color = Color(0.7882353, 0.7254902, 0.59607846, 1)
+light_energy = 1.5
+shadow_enabled = true
+omni_range = 7.9879584
+
+[node name="Columns" type="Node3D" parent="."]
+
+[node name="Col_0_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_0_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_0_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_0_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_0_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_0_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_1_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_2_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_3_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_4_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_0" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, -60)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_1" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, -36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_2" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, -12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_3" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, 12)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_4" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, 36)
+use_collision = true
+size = Vector3(4, 80, 4)
+
+[node name="Col_5_5" type="CSGBox3D" parent="Columns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 40, 60)
+use_collision = true
+size = Vector3(4, 80, 4)

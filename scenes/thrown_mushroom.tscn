@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3 uid="uid://cdqs3lruoh2vc"]
+
+[ext_resource type="Script" uid="uid://cylwc78efmrl1" path="res://thrown_mushroom.gd" id="1_thrm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_svet"]
+albedo_color = Color(0.09, 0.16, 0.11, 1)
+emission_enabled = true
+emission = Color(0.45, 0.95, 0.4, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="SphereMesh" id="SphereMesh_thr0"]
+material = SubResource("StandardMaterial3D_svet")
+radius = 0.25
+height = 0.5
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_thr0"]
+radius = 0.25
+
+[node name="ThrownMushroom" type="RigidBody3D" unique_id=2066895834]
+script = ExtResource("1_thrm")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2018289355]
+mesh = SubResource("SphereMesh_thr0")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=754907320]
+shape = SubResource("SphereShape3D_thr0")

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://cde6hqniibsg6"]
+
+[ext_resource type="Script" path="res://lamp.gd" id="1_lamp"]
+
+[node name="Lamp" type="OmniLight3D" unique_id=1032679479]
+script = ExtResource("1_lamp")
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 15.0

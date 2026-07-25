@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://ck7mushroomx1"]
+
+[ext_resource type="Script" uid="uid://gbe4wqkntts6" path="res://mushroom.gd" id="1_mush"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_0xm2m"]
+radius = 0.25
+height = 0.5
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_h2yge"]
+
+[node name="Mushroom" type="StaticBody3D" unique_id=1378490711]
+script = ExtResource("1_mush")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=709793000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("SphereMesh_0xm2m")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1390059393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+shape = SubResource("SphereShape3D_h2yge")
