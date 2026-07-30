@@ -1,11 +1,14 @@
-[gd_scene load_steps=3 format=3 uid="uid://cuohau3kc0isl"]
+[gd_scene format=3 uid="uid://cuohau3kc0isl"]
 
-[ext_resource type="PackedScene" uid="uid://bp6lcc8e7l2r" path="res://scenes/player.tscn" id="1_sugp2"]
-[ext_resource type="PackedScene" path="res://scenes/test_room.tscn" id="2_room"]
+[ext_resource type="PackedScene" uid="uid://bp6lcc8e7l2r" path="res://entities/player/player.tscn" id="1_sugp2"]
+[ext_resource type="PackedScene" uid="uid://tvr07chyhhgr" path="res://levels/test_room.tscn" id="2_room"]
+[ext_resource type="PackedScene" path="res://rendering/retro_post.tscn" id="3_post"]
 
 [node name="Node3D" type="Node3D" unique_id=1600833096]
 
 [node name="Player" parent="." unique_id=1977613840 instance=ExtResource("1_sugp2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 14)
 
-[node name="TestRoom" parent="." instance=ExtResource("2_room")]
+[node name="TestRoom" parent="." unique_id=1796773881 instance=ExtResource("2_room")]
+
+[node name="RetroPost" parent="." unique_id=311766226 instance=ExtResource("3_post")]

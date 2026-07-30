@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://ooo2i5xuoknd"]
+
+[ext_resource type="Script" uid="uid://bqirhg5dgvnbk" path="res://entities/creatures/creature.gd" id="1_crea"]
+[ext_resource type="Script" path="res://entities/creatures/creature_audio.gd" id="2_caud"]
+[ext_resource type="AudioStreamWAV" uid="uid://dfu2r5e2tpsud" path="res://assets/sound/creature_loop.wav" id="3_voice"]
+[ext_resource type="AudioStreamWAV" uid="uid://bahw7rpp07j7h" path="res://assets/sound/creature_turn.wav" id="4_turn"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_crea"]
+radius = 1.0
+height = 4.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_upmfi"]
+albedo_color = Color(0.4445191, 0.10143318, 0.03585293, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_d2bia"]
+radius = 1.0
+height = 4.5
+
+[sub_resource type="Curve" id="Curve_hunger"]
+_data = [Vector2(0, 0), 0.0, 1.0, 1, 1, Vector2(1, 1), 1.0, 0.0, 1, 1]
+point_count = 2
+
+[node name="Creature" type="CharacterBody3D" unique_id=759679014]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_crea")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2074983871]
+shape = SubResource("CapsuleShape3D_crea")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1964296562]
+material_override = SubResource("StandardMaterial3D_upmfi")
+mesh = SubResource("CapsuleMesh_d2bia")
+
+[node name="Audio" type="Node3D" parent="."]
+script = ExtResource("2_caud")
+hunger_to_voice = SubResource("Curve_hunger")
+
+[node name="Voice" type="AudioStreamPlayer3D" parent="Audio"]
+stream = ExtResource("3_voice")
+unit_size = 6.0
+max_distance = 40.0
+bus = &"Creatures"
+
+[node name="Turn" type="AudioStreamPlayer3D" parent="Audio"]
+stream = ExtResource("4_turn")
+volume_db = -6.0
+unit_size = 6.0
+max_distance = 40.0
+bus = &"Creatures"

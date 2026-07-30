@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://qv71ut0ddo0e"]
+
+[ext_resource type="PackedScene" uid="uid://bp6lcc8e7l2r" path="res://entities/player/player.tscn" id="1_c7wk2"]
+
+[sub_resource type="Environment" id="Environment_k21w0"]
+
+[node name="SoundFloor" type="Node3D" unique_id=925841726]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=643406267]
+environment = SubResource("Environment_k21w0")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldEnvironment" unique_id=1459897011]
+transform = Transform3D(1, 0, 0, 0, 0.5452596, 0.8382672, 0, -0.8382672, 0.5452596, 0, 66.75133, 0)
+
+[node name="Floor" type="CSGBox3D" parent="." unique_id=894410372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2462225, -0.4796772, -30.677921)
+use_collision = true
+size = Vector3(109.35083, 1, 142.75732)
+
+[node name="Player" parent="." unique_id=1977613840 instance=ExtResource("1_c7wk2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 14)

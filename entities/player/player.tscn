@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://bp6lcc8e7l2r"]
+
+[ext_resource type="Script" uid="uid://bjj1l0wkqxnc0" path="res://entities/player/player.gd" id="1_qhqgy"]
+[ext_resource type="PackedScene" uid="uid://cdqs3lruoh2vc" path="res://entities/throwables/svetovik.tscn" id="2_dqkch"]
+[ext_resource type="Script" uid="uid://5b0faf23ooid" path="res://entities/player/hud.gd" id="3_qlg0r"]
+[ext_resource type="Script" uid="uid://beuc0wmwp8iqh" path="res://entities/player/ledge_detector.gd" id="4_ldgdt"]
+[ext_resource type="PackedScene" path="res://entities/throwables/svetoed.tscn" id="5_svet"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_87kbr"]
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_kill"]
+height = 1.8
+radius = 0.6
+
+[node name="Player" type="CharacterBody3D" unique_id=1977613840]
+collision_layer = 4
+script = ExtResource("1_qhqgy")
+svetovik_scene = ExtResource("2_dqkch")
+svetoed_scene = ExtResource("5_svet")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1498012080]
+shape = SubResource("CapsuleShape3D_87kbr")
+
+[node name="KillZone" type="Area3D" parent="." unique_id=1498012082]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="KillZone" unique_id=1498012083]
+shape = SubResource("CapsuleShape3D_kill")
+
+[node name="LedgeDetector" type="Node3D" parent="." unique_id=1498012081]
+script = ExtResource("4_ldgdt")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=212415100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.51095295, 0)
+far = 80.0
+
+[node name="Hand" type="Marker3D" parent="Camera3D" unique_id=32291531]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0.5125318, -0.25611413, -0.45)
+
+[node name="HandLeft" type="Marker3D" parent="Camera3D" unique_id=338293619]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, -0.51440716, -0.25787222, -0.45)
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1560558065]
+
+[node name="Crosshair" type="Control" parent="HUD" unique_id=1144486670]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_qlg0r")

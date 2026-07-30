@@ -1,7 +1,9 @@
 # Traversal: invisible step-up + thin-ledge mantle
 
 **Date:** 2026-07-21
-**Status:** Approved design, pending implementation plan
+**Status:** SUPERSEDED (2026-07-29) — the verb set was closed to throw / pick / walk / run
+(see CLAUDE.md → Invariants). Step-up, jump, and mantle are no longer part of the design; this
+spec is kept only as a record. Do not implement it. Rationale in `docs/DECISIONS.md`.
 
 ## Context / problem
 

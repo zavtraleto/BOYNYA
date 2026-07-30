@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/throwables/held_svetovik.gd" id="1_held"]
+[ext_resource type="Script" path="res://world/lamp.gd" id="2_lamp"]
+[ext_resource type="Script" path="res://world/lamp_audio.gd" id="3_audio"]
+[ext_resource type="AudioStreamWAV" uid="uid://bxsq6s0i8axpx" path="res://assets/sound/lamp_loop.wav" id="4_hum"]
+[ext_resource type="AudioStreamWAV" uid="uid://da505ey7ya2ks" path="res://assets/sound/lamp_on.wav" id="5_on"]
+[ext_resource type="AudioStreamWAV" uid="uid://cp3prr6vdbnd1" path="res://assets/sound/lamp_off.wav" id="6_off"]
+
+[sub_resource type="Curve" id="Curve_pitch"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 0.35), 0.0, 0.0, 0, 0, Vector2(0.4, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_volume"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 0.35), 0.0, 0.0, 0, 0, Vector2(0.4, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_instability"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.3, 0.15), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="HeldSvetovik" type="Node3D"]
+script = ExtResource("1_held")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(0.45, 0.95, 0.4, 1)
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 15.0
+script = ExtResource("2_lamp")
+starts_dark = true
+regen_rate = 0.0
+ember_fraction = 0.08
+ember_range = 2.0
+glow_mesh = NodePath("../Mesh")
+
+[node name="Audio" type="Node3D" parent="Light"]
+script = ExtResource("3_audio")
+charge_to_pitch = SubResource("Curve_pitch")
+charge_to_volume = SubResource("Curve_volume")
+charge_to_instability = SubResource("Curve_instability")
+volume_full_db = -20.0
+volume_dying_db = -32.0
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="Light/Audio"]
+stream = ExtResource("4_hum")
+unit_size = 1.0
+max_distance = 6.0
+bus = &"Lamps"
+
+[node name="Ignite" type="AudioStreamPlayer3D" parent="Light/Audio"]
+stream = ExtResource("5_on")
+volume_db = -8.0
+unit_size = 1.0
+max_distance = 8.0
+bus = &"Lamps"
+
+[node name="Die" type="AudioStreamPlayer3D" parent="Light/Audio"]
+stream = ExtResource("6_off")
+volume_db = -8.0
+unit_size = 1.0
+max_distance = 8.0
+bus = &"Lamps"

@@ -1,0 +1,38 @@
+[gd_resource type="AudioBusLayout" format=3]
+
+; Audio mixer layout. Godot loads this file automatically because it sits at the engine's
+; default path for `audio/buses/default_bus_layout` — which is why creating it here needs no
+; edit to project.godot (CLAUDE.md forbids touching that file).
+;
+; Three game buses, all sending to Master, so each sound family can be muted or balanced on its
+; own while tuning: lamps are a continuous bed, creatures are the thing you are listening FOR,
+; and mushroom impacts are transients that would otherwise fight the mix during a tuning pass.
+;
+; Bus 0 is always Master and has no `send` — it IS the output. Every other bus names the bus it
+; feeds. Editable live in the editor's bottom "Audio" panel; if you rearrange it there, use
+; Save As back onto this exact path or the game will keep loading the old layout.
+
+[resource]
+bus/0/name = &"Master"
+bus/0/solo = false
+bus/0/mute = false
+bus/0/bypass_fx = false
+bus/0/volume_db = 0.0
+bus/1/name = &"Lamps"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"Creatures"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/3/name = &"Mushrooms"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
