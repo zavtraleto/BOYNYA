@@ -1228,11 +1228,23 @@ Expected: three `AreaLight3D` entries with `area` `0.36` / `0.6` / `1.0`, `max_e
 
 Edit in place; do not rewrite the file.
 
+> **Read `DESIGN.md` before writing anything here.** Several of these edits were made on 2026-07-31,
+> after this plan was written — the `R` re-frame and composition rule 8 are already in the file, and
+> the atom vocabulary has been rewritten into **graph language**. Verify each item below and skip
+> the ones already done rather than duplicating them.
+>
+> **Use the current vocabulary, not the old one.** The water words are retired (`DECISIONS.md`
+> §Структура): **узел** (a lamp), **связь** (perception edge), **остров** (connected component),
+> **гнездо** (a node with a body drinking — a STATE, not a placeable), **трасса** (the line a body
+> actually walks), **карман** (dark AND off every current трасса), **срез** (geometry placed to break
+> a связь), **слепой узел**. Writing «русло» or «заводь» here would undo that pass.
+
 - **§Симуляция** — add the emitter paragraph: a lamp has an emitting surface with size, `max_energy` derives from its area, `r` deliberately does not (it would break `d > r` on large fixtures).
 - **§Симуляция** — replace the difficulty sentence «Сложность = отношение `(существ × d)` к `(ламп × r)`» with the two-knob version: **направление** = `(существ × d)` vs `(ламп × r)`, **темп** = суммарная площадь излучателей. Name that the second knob is the one the player can see.
-- **Line ~117, the `R` paragraph** — re-frame. `sense_radius` does double duty as the additive gate term *and* the spill-fan length, which makes `sense_radius + current_reach()` a **conservative bound**, not the level's main dial. The designer's actual lever is how much lit surface is in view — geometry and fixture shape.
-- **§Правила композиции** — add the fixture vocabulary: building light is rectangular (`AreaLight3D`), Svetovik is a sphere (`OmniLight3D`), and that difference is a second legibility channel beside warm/cold. Note that a tube lights a strip, so русло can now be drawn with light instead of walls, and заводь becomes authorable without a column.
-- **§Глоссарий in `CLAUDE.md`** — add `излучатель` → `emitter`, `площадь излучателя` → `emitter_area`.
+- **The `R` paragraph** — re-frame as a conservative bound rather than the level's main dial. **Likely already done — check first.**
+- **§Правила композиции** — the fixture vocabulary (building light is rectangular, Svetovik is a sphere, a tube lights a strip so a трасса can be drawn with light and a карман becomes authorable without a column) is **rule 8 and likely already present — check first.**
+- **§Словарь атомов уровня** — add nothing. It was rewritten on 2026-07-31 and already carries the emitter model.
+- **§Глоссарий in `CLAUDE.md`** — add `излучатель` → `emitter`, `площадь излучателя` → `emitter_area`, `узел` → `node` (a lamp), `трасса` → the body's walked path, `карман` → a dark spot off every трасса.
 
 - [ ] **Step 6: Update `docs/DECISIONS.md`**
 
