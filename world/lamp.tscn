@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ctsy11qr18fep" path="res://world/lamp.gd" id="1_lamp"]
 [ext_resource type="Script" uid="uid://bs8ry1lmifdv1" path="res://world/lamp_audio.gd" id="2_audio"]
-[ext_resource type="AudioStream" uid="uid://bxsq6s0i8axpx" path="res://assets/sound/lamp_loop.wav" id="3_hum"]
+[ext_resource type="AudioStream" uid="uid://c7iqjikcu4og8" path="res://assets/sound/lamp_loop.wav" id="3_hum"]
 [ext_resource type="AudioStream" uid="uid://da505ey7ya2ks" path="res://assets/sound/lamp_on.wav" id="4_on"]
 [ext_resource type="AudioStream" uid="uid://cp3prr6vdbnd1" path="res://assets/sound/lamp_off.wav" id="5_off"]
 
@@ -31,7 +31,7 @@ point_count = 4
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.3, 0.15), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Lamp" type="OmniLight3D" unique_id=1032679479]
+[node name="Lamp" type="OmniLight3D" unique_id=1032679479 node_paths=PackedStringArray("glow_mesh")]
 light_color = Color(1, 0.85, 0.65, 1)
 light_energy = 3.0
 shadow_enabled = true
@@ -51,12 +51,14 @@ charge_to_instability = SubResource("Curve_instability")
 
 [node name="Hum" type="AudioStreamPlayer3D" parent="Audio" unique_id=1628785212]
 stream = ExtResource("3_hum")
+volume_db = 10.213
 unit_size = 4.0
 max_distance = 25.0
 bus = &"Lamps"
 
 [node name="Ignite" type="AudioStreamPlayer3D" parent="Audio" unique_id=1891654138]
 stream = ExtResource("4_on")
+volume_db = -20.426
 unit_size = 6.0
 max_distance = 30.0
 bus = &"Lamps"
