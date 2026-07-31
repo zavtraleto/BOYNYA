@@ -1,0 +1,86 @@
+[gd_scene format=3 uid="uid://tvr07chyhhgr"]
+
+[ext_resource type="PackedScene" uid="uid://bpovpw0ov5xiw" path="res://world/hatch.tscn" id="3_hatch"]
+[ext_resource type="PackedScene" uid="uid://ck82sd11elvdh" path="res://world/arrival_hatch.tscn" id="4_arrival"]
+[ext_resource type="PackedScene" path="res://world/lamp_area.tscn" id="5_area"]
+
+[sub_resource type="Environment" id="Environment_room"]
+background_mode = 1
+background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.09, 0.1, 1)
+ambient_light_energy = 0.0
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.1
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+fog_light_energy = 0.0
+fog_density = 0.05
+
+[node name="LevelTest" type="Node3D" unique_id=740337742]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2065812068]
+environment = SubResource("Environment_room")
+
+[node name="Floor" type="CSGBox3D" parent="." unique_id=2125121742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(40, 1, 40)
+
+[node name="Hatch" parent="Floor" unique_id=1875564929 instance=ExtResource("3_hatch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
+
+[node name="Ceiling" type="CSGBox3D" parent="." unique_id=2125121743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
+use_collision = true
+size = Vector3(40, 1, 40)
+
+[node name="ArrivalHatch" parent="Ceiling" unique_id=2080471061 instance=ExtResource("4_arrival")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -16)
+
+[node name="WallNorth" type="CSGBox3D" parent="." unique_id=259423094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 19.5)
+use_collision = true
+size = Vector3(40, 6, 1)
+
+[node name="WallSouth" type="CSGBox3D" parent="." unique_id=1459399516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -19.5)
+use_collision = true
+size = Vector3(40, 6, 1)
+
+[node name="WallEast" type="CSGBox3D" parent="." unique_id=1680486159]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 3, 0)
+use_collision = true
+size = Vector3(1, 6, 40)
+
+[node name="WallWest" type="CSGBox3D" parent="." unique_id=789919320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 3, 0)
+use_collision = true
+size = Vector3(1, 6, 40)
+
+[node name="LampSmallSquareA" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, -13)
+area_size = Vector2(0.6, 0.6)
+
+[node name="LampSmallSquareB" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, -13)
+area_size = Vector2(0.6, 0.6)
+
+[node name="LampTubeA" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, 0)
+area_size = Vector2(3, 0.2)
+
+[node name="LampTubeB" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, 0)
+area_size = Vector2(3, 0.2)
+
+[node name="LampBigSquareA" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, 13)
+area_size = Vector2(1, 1)
+
+[node name="LampBigSquareB" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, 13)
+area_size = Vector2(1, 1)

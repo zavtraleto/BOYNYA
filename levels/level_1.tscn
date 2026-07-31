@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://cde6hqniibsg6" path="res://world/lamp.tscn" id="1_bt44k"]
 [ext_resource type="PackedScene" uid="uid://ooo2i5xuoknd" path="res://entities/creatures/creature.tscn" id="2_kx6l7"]
 [ext_resource type="Script" uid="uid://c8bhlc6krmb1u" path="res://world/spawn_point.gd" id="4_spawn"]
-[ext_resource type="PackedScene" uid="uid://tvr07chyhhgr" path="res://levels/test_room.tscn" id="5_next"]
+[ext_resource type="PackedScene" uid="uid://tvr07chyhhgr" path="res://levels/level_test.tscn" id="5_next"]
 [ext_resource type="PackedScene" uid="uid://bpovpw0ov5xiw" path="res://world/hatch.tscn" id="6_hatch"]
 
 [sub_resource type="Environment" id="Environment_room"]
