@@ -35,7 +35,25 @@ signal light_relit    ## dead -> lit (energy climbed back past the threshold).
 ## constant would need a home node, and neither script should depend on the other.
 const WORLD_MASK := 1
 
-@export var max_energy := 3.0          ## the well's ceiling
+## The well's ceiling — DERIVED, not authored. Set in _ready() from `energy_density * emitter_area()`.
+##
+## It stopped being an @export on purpose. A lamp's capacity is now a consequence of how big its
+## emitting surface is, and leaving a hand-editable field beside the derived one would mean two ways
+## to say the same thing, one of which silently loses. To make a single lamp deeper or shallower,
+## change `energy_density` on that lamp.
+var max_energy := 3.0
+
+## Energy per m² of emitter. The one knob that converts fixture size into well depth.
+##
+## 3.0 is calibrated so that a 1×1 m emitter — and, via `point_emitter_area`, every existing point
+## lamp — comes out at the max_energy of 3.0 this project has always used. So adopting the derived
+## well changes no existing lamp's balance by design.
+##
+## NOTE THE ASYMMETRY, it is load-bearing: area scales the WELL and never `regen_rate`. If both
+## scaled with area, time-to-kill would be `A·k / (d − A·ρ)` and a large enough panel would drive
+## that denominator negative — an unkillable lamp, which is a direct breach of the mandatory
+## `d > r`. Capacity may grow with size; the rate of refill may not.
+@export var energy_density := 3.0
 @export var regen_rate := 0.1          ## r: energy/sec regained when nothing drinks (keep below any drinker's d; 0 = a battery)
 @export var relight_fraction := 0.5   ## fraction of max energy needed to come back on after dying
 @export var starts_dark := false      ## begin at zero energy, already dead — a lamp that has to be LIT rather than one that has to be drained
@@ -63,6 +81,10 @@ var _full_emission := 0.0               ## glow_mesh's full-charge emission mult
 @onready var _full_shadow: bool = shadow_enabled      ## embers drop shadows; a relit lamp gets them back
 
 func _ready() -> void:
+	# Derive the well before anything reads it. `_apply_light()` divides by max_energy, so a zero
+	# would be a division by zero rather than a dim lamp — the floor keeps a mis-authored
+	# `area_size` of (0, 0) from taking the whole floor down.
+	max_energy = maxf(0.001, energy_density * emitter_area())
 	# Full charge is the starting state, and it has to be written here rather than at the
 	# declaration — see the note on `energy` above. `starts_dark` below overrides it.
 	energy = max_energy
