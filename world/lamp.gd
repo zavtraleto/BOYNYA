@@ -123,6 +123,17 @@ func _setup_glow() -> void:
 		_glow_material.emission = light_color
 		glow_mesh.material_override = _glow_material
 		_full_emission = _glow_material.emission_energy_multiplier
+	# The visible bulb IS the emitting surface, so it has to be the same size as the emitter.
+	# Scale rather than a per-size mesh: one QuadMesh authored at 1×1 becomes any fixture, which is
+	# what keeps "three lamp types" three numbers in the Inspector instead of three assets.
+	#
+	# Note this scales the MESH, not the light. `Light3D` ignores node scale outright
+	# (`light_3d.cpp:196-198` warns about exactly this), so `area_size` remains the only thing that
+	# decides how big the emitter actually is.
+	var light: Light3D = self
+	if light is AreaLight3D:
+		var s: Vector2 = get("area_size")
+		glow_mesh.scale = Vector3(s.x, s.y, 1.0)
 
 ## A drinker calls this each physics frame with its draw rate (energy/sec). Multiple
 ## drinkers stack. One-way report — the lamp never reads back who is drinking.
