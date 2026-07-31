@@ -29,6 +29,12 @@ extends Light3D
 signal light_died     ## lit -> dead (energy hit 0). Seam for future creature-starving / sound.
 signal light_relit    ## dead -> lit (energy climbed back past the threshold).
 
+## Physics layer 1 — level geometry. `bright_point()` casts against it so its ray stops on walls
+## and floors and never on a creature or the player, who live on their own layers. Same value and
+## same reason as `creature.gd`'s WORLD_MASK; it is duplicated rather than shared because a shared
+## constant would need a home node, and neither script should depend on the other.
+const WORLD_MASK := 1
+
 @export var max_energy := 3.0          ## the well's ceiling
 @export var regen_rate := 0.1          ## r: energy/sec regained when nothing drinks (keep below any drinker's d; 0 = a battery)
 @export var relight_fraction := 0.5   ## fraction of max energy needed to come back on after dying
@@ -37,6 +43,7 @@ signal light_relit    ## dead -> lit (energy climbed back past the threshold).
 @export var ember_range := 4.0        ## dead-lamp lit radius in metres. Deliberately NOT `_full_range * ember_fraction`: see _apply_light
 @export var ember_color := Color(0.55, 0.75, 0.9)  ## cold phosphor. Cold reads as inert — the tell that creatures ignore this light
 @export var glow_mesh: MeshInstance3D  ## optional visible emitter; its emission scales with energy so the source dims with the light
+@export var point_emitter_area := 1.0  ## m² a POINT light stands in for — see emitter_area()
 
 ## Assigned properly in _ready(). It CANNOT be initialised from `max_energy` here: a member
 ## initialiser runs at construction, before the scene's stored property values are applied, so it
@@ -100,14 +107,131 @@ func _setup_glow() -> void:
 func drink(rate: float) -> void:
 	_drink_rate += rate
 
-## Current lit reach in metres (energy-scaled); 0 when dead. A creature adds this to its own
-## sense radius to decide whether this well's glow touches it — a brightening well pulls farther.
-## Mirrors the reach applied in _apply_light (`_full_range * frac`); the one-way report stands —
-## the lamp never learns who read it.
-func current_reach() -> float:
+## --- THE EMITTER: this lamp's light-producing SURFACE ---
+##
+## An OmniLight3D emits from a point. An AreaLight3D emits from a RECTANGLE with real size — a
+## 3 m fluorescent tube produces light along its whole length, not from its midpoint. Every
+## question below is about that surface, and every one of them is a question the lamp answers
+## ABOUT ITSELF. It never learns who asked, which is how the "lights do not know about creatures"
+## invariant survives a creature leaning on these constantly.
+##
+## Duck-typing, one rung below `has_method`: the type test widens `self` into a Light3D local
+## first. `self` is statically this script's own type, so `self is AreaLight3D` will not compile —
+## the same wrinkle the old range switch had. Properties then go through get() by name for the
+## same reason.
+
+## Area of the emitting surface in m². A point light has no surface, so it stands in for one square
+## metre by convention (`point_emitter_area`). That convention is what keeps
+## `max_energy = energy_density * emitter_area()` a SINGLE formula for every light type instead of
+## a fork on node class — and a fork on node class is exactly what Task 1 just deleted.
+func emitter_area() -> float:
+	var light: Light3D = self
+	if light is AreaLight3D:
+		var s: Vector2 = get("area_size")
+		return s.x * s.y
+	return point_emitter_area
+
+## Half the diagonal of the emitting surface — how far the emitter itself reaches from its origin.
+## Zero for a point light.
+##
+## It is added to the throw in `current_reach()` but NOT scaled by charge, and that asymmetry is
+## the physical truth of the thing: a draining tube does not get shorter. The fixture is a constant;
+## only how far it throws light falls with `energy`.
+func emitter_half_extent() -> float:
+	var light: Light3D = self
+	if light is AreaLight3D:
+		var s: Vector2 = get("area_size")
+		return sqrt(s.x * s.x + s.y * s.y) * 0.5
+	return 0.0
+
+## The point ON THIS EMITTER nearest to `p`.
+##
+## For a point light this is just the lamp's origin. For a 3 m tube it is the point on the tube
+## beside whoever is asking — which is the whole reason this exists: a creature standing at one end
+## of a tube should drink from that end, and several creatures should be able to line up along it,
+## instead of all of them being told to walk to the midpoint.
+##
+## FIRST ENCOUNTER — transforms and local space. `global_transform` maps this node's own coordinate
+## frame into the world's. Its inverse maps the other way, so `affine_inverse() * p` re-expresses a
+## world point in the lamp's frame, where the emitter is simply a rectangle centred on the origin
+## lying in the XY plane. Clamping is then trivial — two `clampf` calls and `z = 0` — and
+## multiplying by `global_transform` sends the answer back out to world space. Doing this by hand in
+## world coordinates would mean projecting onto two arbitrary axes; the transform does it for free,
+## and it stays correct for a lamp mounted at any angle, which is what the dimension-agnostic
+## invariant asks for.
+func emitter_point_toward(p: Vector3) -> Vector3:
+	var light: Light3D = self
+	if not (light is AreaLight3D):
+		return global_position
+	var s: Vector2 = get("area_size")
+	var local := global_transform.affine_inverse() * p
+	local.x = clampf(local.x, -s.x * 0.5, s.x * 0.5)
+	local.y = clampf(local.y, -s.y * 0.5, s.y * 0.5)
+	local.z = 0.0
+	return global_transform * local
+
+## How far this lamp throws light FROM ITS EMITTING SURFACE, in metres. Scales with charge; 0 when
+## dead. This is the number that shrinks as a well drains.
+func current_throw() -> float:
 	if not _lit:
 		return 0.0
 	return _full_range * (energy / max_energy)
+
+## BOUNDING RADIUS from this node's origin — the sphere this lamp's light fits entirely inside.
+##
+## Read the name carefully: this is NOT "how far the light reaches" in any exact sense, and callers
+## must not treat it as one. It exists for the creature's cheap distance gate, which is allowed —
+## required, even — to over-include: a candidate that passes the gate still has to survive
+## `lights_point()`. Over-including costs a few rays; under-including would lose real light.
+## For a cone or a rectangle the exact question has no single radius, which is why it is a separate
+## method and this one is only a bound.
+func current_reach() -> float:
+	if not _lit:
+		return 0.0
+	return current_throw() + emitter_half_extent()
+
+## THE EXACT QUESTION: do I actually illuminate `p`?
+##
+## Pure geometry, and deliberately no raycast. The occlusion ray needs the caller's own exclusion
+## list (a creature excludes its own body), and that is the caller's business, not the lamp's.
+## Handing the lamp a list of RIDs would be the first crack in "lights do not know about creatures".
+## So the caller pairs this with its own ray, fired from `emitter_point_toward(p)`.
+func lights_point(p: Vector3) -> bool:
+	if not _lit:
+		return false
+	var q := emitter_point_toward(p)
+	if q.distance_to(p) > current_throw():
+		return false
+	var light: Light3D = self
+	if light is AreaLight3D:
+		# SINGLE-SIDED. Godot's area lights emit along local −Z only: their bounds are built as
+		# `AABB(-Vector3(w, h, 0), Vector3(2w, 2h, -len))` (`light_3d.cpp:187`) — note the negative
+		# depth. So a tube mounted on a ceiling does not light the ceiling above it, and «свет не
+		# пересекает этажи» gains a physical basis instead of resting on a ray test alone.
+		return (p - q).dot(-global_transform.basis.z) > 0.0
+	return true
+
+## The centre of the pool this lamp casts — one ray along its aim axis to the first surface it meets.
+##
+## WHY THIS EXISTS, because it looks like a convenience and is not. A creature finds light by fanning
+## `spill_rays` bearings over a sphere and testing where they land. The chance that fan finds a given
+## pool is the pool's solid angle as a fraction of the whole sphere — for a 0.5 m pool at 12 m that is
+## about 1% per scan, so a small lamp takes something like 34 seconds to be noticed. On a floor built
+## for two or three minutes that is indistinguishable from never. Handing the creature one
+## known-good point costs a single ray and removes the failure mode; raising `spill_rays` instead
+## would charge every creature on every scan for a problem only small pools have.
+##
+## A point light has no aim axis, so it falls back to straight down — which is where a hanging lamp
+## or a mushroom lying on the floor puts its pool anyway.
+func bright_point() -> Vector3:
+	var light: Light3D = self
+	var aim := -global_transform.basis.z if light is AreaLight3D else Vector3.DOWN
+	var to := global_position + aim * current_throw()
+	var params := PhysicsRayQueryParameters3D.create(global_position, to, WORLD_MASK)
+	var hit := get_world_3d().direct_space_state.intersect_ray(params)
+	if hit.is_empty():
+		return to
+	return hit.position
 
 ## Lit or dead, as a question anyone may ask. The audio component needs it to know whether the hum
 ## should be on, and re-deriving it from `is_in_group("lights")` would work but would tie a caller
