@@ -73,6 +73,8 @@ Design docs are in Russian; code is always English. Use exactly these identifier
 | скорость выпивания | `d` |
 | скорость восстановления | `r` |
 | радиус видимости света (`R` = чутьё + свет) | `sense_radius` + `current_reach()` |
+| излучатель (светящая поверхность светильника) | `emitter` |
+| площадь излучателя | `emitter_area` |
 | гнездо | `nest` |
 | этаж | `floor` |
 | люк | `hatch` |

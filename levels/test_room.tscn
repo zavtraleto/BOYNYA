@@ -2,7 +2,9 @@
 
 [ext_resource type="PackedScene" uid="uid://cde6hqniibsg6" path="res://world/lamp.tscn" id="1_nlfnm"]
 [ext_resource type="PackedScene" uid="uid://ooo2i5xuoknd" path="res://entities/creatures/creature.tscn" id="2_x4mbn"]
-[ext_resource type="Script" uid="uid://c2fftoqohmotn" path="res://world/finish_zone.gd" id="3_finish"]
+[ext_resource type="PackedScene" uid="uid://bpovpw0ov5xiw" path="res://world/hatch.tscn" id="3_hatch"]
+[ext_resource type="PackedScene" uid="uid://ck82sd11elvdh" path="res://world/arrival_hatch.tscn" id="4_arrival"]
+[ext_resource type="PackedScene" path="res://world/lamp_area.tscn" id="5_area"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -20,18 +22,6 @@ fog_light_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
 fog_light_energy = 0.0
 fog_density = 0.05
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_finish"]
-size = Vector3(4, 3, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_finish"]
-albedo_color = Color(0.2, 0.85, 0.6, 1)
-emission_enabled = true
-emission = Color(0.2, 0.85, 0.6, 1)
-emission_energy_multiplier = 1.5
-
-[sub_resource type="BoxMesh" id="BoxMesh_finish"]
-size = Vector3(4, 3, 1)
-
 [node name="TestRoom" type="Node3D" unique_id=740337742]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2065812068]
@@ -41,6 +31,17 @@ environment = SubResource("Environment_room")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0029363632, -0.4796772, -0.040470123)
 use_collision = true
 size = Vector3(36, 1, 36)
+
+[node name="Hatch" parent="Floor" unique_id=1875564929 instance=ExtResource("3_hatch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7970636, 0, -14.95953)
+
+[node name="Ceiling" type="CSGBox3D" parent="." unique_id=2125121743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0029363632, 6.5, -0.040470123)
+use_collision = true
+size = Vector3(36, 1, 36)
+
+[node name="ArrivalHatch" parent="Ceiling" unique_id=2080471061 instance=ExtResource("4_arrival")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0029363632, 0, 14.04047)
 
 [node name="WallNorth" type="CSGBox3D" parent="." unique_id=259423094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 17.5)
@@ -90,23 +91,21 @@ omni_range = 9.625512
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3883631, 5.6435227, 5.6758904)
 omni_range = 7.6432304
 
+[node name="LampSmallSquare" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.5, 5.9, -11)
+area_size = Vector2(0.6, 0.6)
+
+[node name="LampTube" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.5, 5.9, 0)
+area_size = Vector2(3, 0.2)
+
+[node name="LampBigSquare" parent="." instance=ExtResource("5_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.5, 5.9, 10.5)
+area_size = Vector2(1, 1)
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1363742997]
 transform = Transform3D(1, 0, 0, 0, 0.27927518, 0.9602111, 0, -0.9602111, 0.27927518, -4.3917837, 13.515414, 11.306492)
 visible = false
 
 [node name="Creature1" parent="." unique_id=2082877519 instance=ExtResource("2_x4mbn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8481073, 2.25, -12)
-
-[node name="Exit" type="Area3D" parent="." unique_id=723970898]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 1.5, -15)
-visible = false
-collision_layer = 0
-collision_mask = 4
-script = ExtResource("3_finish")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Exit" unique_id=723970899]
-shape = SubResource("BoxShape3D_finish")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Exit" unique_id=723970900]
-material_override = SubResource("StandardMaterial3D_finish")
-mesh = SubResource("BoxMesh_finish")
