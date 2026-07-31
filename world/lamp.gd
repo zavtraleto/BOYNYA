@@ -38,7 +38,10 @@ signal light_relit    ## dead -> lit (energy climbed back past the threshold).
 @export var ember_color := Color(0.55, 0.75, 0.9)  ## cold phosphor. Cold reads as inert — the tell that creatures ignore this light
 @export var glow_mesh: MeshInstance3D  ## optional visible emitter; its emission scales with energy so the source dims with the light
 
-var energy := max_energy
+## Assigned properly in _ready(). It CANNOT be initialised from `max_energy` here: a member
+## initialiser runs at construction, before the scene's stored property values are applied, so it
+## would capture the declared default rather than what the scene actually says.
+var energy := 0.0
 var _lit := true
 var _drink_rate := 0.0                 ## draw reported by drinkers this frame; stacks, reset each tick
 var _glow_material: StandardMaterial3D  ## per-instance copy of glow_mesh's material, so lamps dim independently
@@ -53,6 +56,9 @@ var _full_emission := 0.0               ## glow_mesh's full-charge emission mult
 @onready var _full_shadow: bool = shadow_enabled      ## embers drop shadows; a relit lamp gets them back
 
 func _ready() -> void:
+	# Full charge is the starting state, and it has to be written here rather than at the
+	# declaration — see the note on `energy` above. `starts_dark` below overrides it.
+	energy = max_energy
 	# "lamps": every lamp forever — the set debug aim / future tooling scans to revive a
 	# dead one. "lights": only while lit — the set a creature seeks. Left on death below,
 	# rejoined on relight, so a creature never flows toward a dead well.
@@ -189,22 +195,17 @@ func _apply_light() -> void:
 		if _glow_material != null:
 			_glow_material.emission_energy_multiplier = _full_emission * frac
 
-## --- omni / spot range abstraction: the only per-type code ---
-## `light_energy` lives on Light3D and works for both, but the reach property differs.
-## `self` is statically the script's own type, which makes `self is OmniLight3D` a
-## compile error ("can't be of type ..."), so widen to a Light3D local first; property
-## access goes through get()/set() by name for the same reason.
+## --- range, for any light type ---
+## `omni_range`, `spot_range` and `area_range` are three inspector names for ONE underlying
+## parameter, `PARAM_RANGE` (`.godot-source/scene/3d/light_3d.cpp:653, :686, :764`). Reaching it
+## directly means this script never asks what kind of light it is wearing — which is what lets the
+## same well logic sit on an OmniLight3D mushroom and an AreaLight3D ceiling panel unchanged.
+##
+## This replaces a switch on node class. That switch also had to route through get()/set() by
+## string, because `self` is statically this script's own type and `self is OmniLight3D` will not
+## compile. Neither workaround is needed once the parameter is addressed by its real identity.
 func _get_full_range() -> float:
-	var light: Light3D = self
-	if light is OmniLight3D:
-		return float(get("omni_range"))
-	if light is SpotLight3D:
-		return float(get("spot_range"))
-	return 0.0
+	return get_param(Light3D.PARAM_RANGE)
 
 func _set_range(value: float) -> void:
-	var light: Light3D = self
-	if light is OmniLight3D:
-		set("omni_range", value)
-	elif light is SpotLight3D:
-		set("spot_range", value)
+	set_param(Light3D.PARAM_RANGE, value)
