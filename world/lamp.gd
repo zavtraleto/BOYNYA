@@ -62,6 +62,8 @@ var max_energy := 3.0
 @export var ember_color := Color(0.55, 0.75, 0.9)  ## cold phosphor. Cold reads as inert — the tell that creatures ignore this light
 @export var glow_mesh: MeshInstance3D  ## optional visible emitter; its emission scales with energy so the source dims with the light
 @export var point_emitter_area := 1.0  ## m² a POINT light stands in for — see emitter_area()
+## Optional additive mesh that draws this lamp's light IN THE AIR. See _setup_volume().
+@export var volume_mesh: MeshInstance3D
 
 ## Assigned properly in _ready(). It CANNOT be initialised from `max_energy` here: a member
 ## initialiser runs at construction, before the scene's stored property values are applied, so it
@@ -94,6 +96,7 @@ func _ready() -> void:
 	add_to_group("lamps")
 	add_to_group("lights")
 	_setup_glow()
+	_setup_volume()
 	# Born dark. Runs AFTER _setup_glow() because _switch_look() tints the orb material that
 	# call creates — flipped the other way round the orb would keep its warm emission.
 	#
@@ -134,6 +137,67 @@ func _setup_glow() -> void:
 	if light is AreaLight3D:
 		var s: Vector2 = get("area_size")
 		glow_mesh.scale = Vector3(s.x, s.y, 1.0)
+
+## Give volume_mesh its own material copy and force the flags that make a mesh read as LIGHT rather
+## than as a surface.
+##
+## WHY A MESH AND NOT VOLUMETRIC FOG. Fog would occlude correctly and look better, and it was
+## rejected anyway: its quality/cost knob is `rendering/environment/volumetric_fog/volume_size` in
+## ProjectSettings, and `project.godot` is off-limits in this project — so it would be an expensive
+## system with no way to tune it. A mesh also buys two things fog cannot: the falloff is authored as
+## a texture, so the retro pass's colour banding lands where the artist chose instead of wherever it
+## fell; and an unshaded additive mesh ADDS GLOW WITHOUT ILLUMINATING ANYTHING, so light gets more
+## readable while the room stays exactly as dark. That last property is what keeps «темнота не зовёт
+## — и слепит» intact by construction rather than by tuning.
+##
+## This is NOT the rejected «Послесвечение» (DECISIONS.md §Механики). That was a shader system in
+## which surfaces reacted to light they had been under. This is a light source drawing its own
+## present extent, with no shader and no surface involvement at all.
+func _setup_volume() -> void:
+	if volume_mesh == null:
+		return
+	var base_mat := volume_mesh.get_active_material(0)
+	if base_mat is StandardMaterial3D:
+		var mat := base_mat.duplicate() as StandardMaterial3D
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD          # light adds; it can never darken
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # it IS light; nothing may shade it
+		mat.cull_mode = BaseMaterial3D.CULL_FRONT               # so walking inside does not blank it
+		mat.disable_receive_shadows = true                      # it is not a surface
+		mat.proximity_fade_enabled = true                       # kills the seam where it meets the floor
+		mat.proximity_fade_distance = 0.5
+		mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		mat.distance_fade_min_distance = 30.0
+		mat.distance_fade_max_distance = 40.0
+		# Tint from the light, but KEEP THE SCENE'S ALPHA. `light_color` is fully opaque, so assigning
+		# it wholesale would set alpha to 1.0 and turn a faint haze into a solid additive block that
+		# blows the whole frame to white. The scene material's alpha is the artist's density setting
+		# and this function has no business overwriting it.
+		var density: float = (base_mat as StandardMaterial3D).albedo_color.a
+		mat.albedo_color = Color(light_color.r, light_color.g, light_color.b, density)
+		volume_mesh.material_override = mat
+
+## Shape the volume to the light's CURRENT extent. The player reads remaining charge off the size of
+## the glow, which is only honest if this tracks `current_throw()` exactly.
+##
+## The emitter itself does not shrink — only the throw does — so an area light's volume keeps its
+## fixture's width and height and collapses along its aim axis. A point light has no aim, so its
+## volume is simply a sphere of the current throw.
+##
+## The +throw widening on X and Y is not fudge: light from a finite surface spreads as it travels,
+## so the lit slab under a tube is wider than the tube.
+func _fit_volume() -> void:
+	var throw := current_throw()
+	var light: Light3D = self
+	if light is AreaLight3D:
+		var s: Vector2 = get("area_size")
+		volume_mesh.scale = Vector3(s.x + throw, s.y + throw, maxf(0.01, throw))
+		# Centred half a throw down its own aim axis, since the mesh is authored as a unit box
+		# centred on its origin and the light only travels one way.
+		volume_mesh.position = Vector3(0.0, 0.0, -throw * 0.5)
+	else:
+		volume_mesh.scale = Vector3.ONE * maxf(0.01, throw)
+		volume_mesh.position = Vector3.ZERO
 
 ## A drinker calls this each physics frame with its draw rate (energy/sec). Multiple
 ## drinkers stack. One-way report — the lamp never reads back who is drinking.
@@ -341,6 +405,11 @@ func _apply_light() -> void:
 			glow_mesh.visible = ember_fraction > 0.0
 			if _glow_material != null:
 				_glow_material.emission_energy_multiplier = _full_emission * ember_fraction
+		# A dead lamp draws no volume at all. A glowing volume is visible from anywhere with line of
+		# sight, which is REVEALING A PATH — precisely what the ember doctrine forbids («уголёк
+		# отмечает узел, но никогда не показывает путь»). The ember stays a pool on the floor.
+		if volume_mesh != null:
+			volume_mesh.visible = false
 		return
 	# Energy drives intensity AND reach together, so a refilling well touches near
 	# creatures first and distant ones only as it brightens.
@@ -351,6 +420,9 @@ func _apply_light() -> void:
 		glow_mesh.visible = true
 		if _glow_material != null:
 			_glow_material.emission_energy_multiplier = _full_emission * frac
+	if volume_mesh != null:
+		volume_mesh.visible = true
+		_fit_volume()
 
 ## --- range, for any light type ---
 ## `omni_range`, `spot_range` and `area_range` are three inspector names for ONE underlying
