@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://5b0faf23ooid" path="res://entities/player/hud.gd" id="3_qlg0r"]
 [ext_resource type="Script" uid="uid://beuc0wmwp8iqh" path="res://entities/player/ledge_detector.gd" id="4_ldgdt"]
 [ext_resource type="PackedScene" path="res://entities/throwables/svetoed.tscn" id="5_svet"]
+[ext_resource type="Script" path="res://entities/player/vision.gd" id="6_vis"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_87kbr"]
 height = 1.8
@@ -41,6 +42,17 @@ transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0.5125318, -0.25611413,
 
 [node name="HandLeft" type="Marker3D" parent="Camera3D" unique_id=338293619]
 transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, -0.51440716, -0.25787222, -0.45)
+
+[node name="Vision" type="Node" parent="Camera3D" unique_id=338293620]
+script = ExtResource("6_vis")
+
+[node name="NearField" type="OmniLight3D" parent="Camera3D" unique_id=338293621]
+light_color = Color(0.7, 0.8, 1, 1)
+light_energy = 0.08
+shadow_enabled = true
+shadow_blur = 0.0
+omni_range = 5.0
+omni_attenuation = 1.5
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1560558065]
 

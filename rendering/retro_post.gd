@@ -16,17 +16,27 @@ extends CanvasLayer
 ##   2. COLOUR QUANTIZATION + ORDERED DITHERING. That lives in retro_post.gdshader, on this
 ##      node's ColorRect child, and runs on the finished image.
 ##
+##   3. THE SCOTOPIC STAGE — what the dark parts of the picture do instead of being #000000.
+##      Also in retro_post.gdshader, running BEFORE the quantizer for reasons explained there.
+##      It shares this node because it shares the backbuffer copy: a second full-screen pass would
+##      mean a second copy every frame, and getting the ordering wrong between the two would put
+##      un-quantized noise on top of a 125-colour image.
+##
 ## WHERE IT ATTACHES
 ##   The CanvasLayer root of rendering/retro_post.tscn, which is instanced once in
 ##   scenes/main.tscn as a child of the scene root. Not per-level: it is a property of the view,
 ##   not of the floor.
 ##
 ## WHAT IT TALKS TO
-##   Nothing in the game. No signals in or out, no groups, no exports pointing at other nodes.
-##   It reads the Viewport (an engine object) and writes uniforms into its own child's material.
-##   It deliberately knows nothing about lamps, creatures or the player: this is a screen-space
-##   pass, and the moment it starts reading the simulation it becomes a second, hidden place where
-##   the light rules live.
+##   Almost nothing. No signals out, no groups, no exports pointing at other nodes. It reads the
+##   Viewport (an engine object) and writes uniforms into its own child's material.
+##
+##   The single exception is `set_eye_adaptation()`, called by entities/player/vision.gd through a
+##   connection made in scenes/main.gd. That is deliberately a bare float and nothing else: we are
+##   told a number between 0 and 1, exactly as with `contrast`, and we never learn where it came
+##   from or ask. We still know nothing about lamps, creatures or the player — and that has to stay
+##   true, because the moment this file starts reading the simulation it becomes a second, hidden
+##   place where the light rules live.
 ##
 ## WHAT IT DELIBERATELY DOES NOT TOUCH
 ##   project.godot. The obvious way to get a low-resolution game in Godot is the
@@ -37,7 +47,7 @@ extends CanvasLayer
 
 ## How many screen pixels wide one rendered pixel should be. 4 => 480x270 in a 1080p window.
 ## Godot clamps scaling_3d_scale to a minimum of 0.1, so anything past 10 silently stops growing.
-@export_range(1, 10, 1) var pixel_size: int = 4: set = _set_pixel_size
+@export_range(1, 10, 1) var pixel_size: int = 2: set = _set_pixel_size
 
 @export_group("Look")
 ## Allowed steps per colour channel. 5 => 5^3 = 125 colours in the whole image.
@@ -53,6 +63,36 @@ extends CanvasLayer
 ## where this game's whole picture lives. See the long note in retro_post.gdshader — at 1.0 the
 ## dark surround dithers up to a bright 0.25 and speckles the void with red and green.
 @export_range(1.0, 3.0, 0.05) var quantize_gamma: float = 2.2: set = _set_quantize_gamma
+
+@export_group("Darkness")
+## What the dark parts of the picture do — the scotopic (rod-driven) stage. The long explanation
+## of WHY each of these exists is in retro_post.gdshader; these are only the Inspector handles.
+##
+## One warning worth repeating here, because it is the one that bites: `eigengrau_color` is tied to
+## `levels` and `quantize_gamma` above. Its channels are chosen to sit inside the quantizer's second
+## band under full dither, and past roughly 0.05 per channel they start crossing into the band above
+## and the void fills with bright coloured speckle. Raise `levels` and this can go up with it;
+## change either without re-deriving the other and the darkness stops being dark.
+@export var eigengrau_color: Color = Color(0.030, 0.034, 0.042): set = _set_eigengrau_color
+## Luma below which rods take over. Scaled internally by adaptation.
+@export_range(0.0, 1.0, 0.01) var darkness_threshold: float = 0.35: set = _set_darkness_threshold
+## How hard the rod stage amplifies dim signal that is already in the frame. Never invents signal:
+## a surface receiving zero stays zero at any gain. What it amplifies is the player's own
+## `Camera3D/NearField` light — see the note on it in entities/player/vision.gd.
+@export_range(1.0, 64.0, 0.5) var scotopic_gain: float = 12.0: set = _set_scotopic_gain
+## The anti-gamma clamp — a hard ceiling on the dark band, so turning up monitor brightness makes
+## the void lighter but never more readable. Raise this and darkness becomes a cheat code.
+## Doubles as the brightness cap of the near field: first knob to reach for if the circle around
+## the player reads too bright or too white.
+@export_range(0.0, 0.5, 0.005) var rod_ceiling: float = 0.035: set = _set_rod_ceiling
+## Optic-nerve grain: amount, and how many times a second it re-rolls. 60 Hz reads as a broken TV;
+## ~12 Hz reads as noise inside an eye. The amount is a ceiling reached only where the rod signal
+## is strong, so this roughens the near field and leaves empty dark untouched.
+@export_range(0.0, 0.2, 0.005) var noise_intensity: float = 0.04: set = _set_noise_intensity
+@export_range(1.0, 60.0, 1.0) var noise_rate: float = 12.0: set = _set_noise_rate
+## How completely the monochrome rod image replaces the colour image where rods dominate. Kept
+## under 1.0 so warm-live vs cold-inert stays readable (`DESIGN.md`), which full rod vision loses.
+@export_range(0.0, 1.0, 0.01) var desaturation_amount: float = 0.75: set = _set_desaturation_amount
 
 ## FIRST ENCOUNTER — @onready timing.
 ## @onready runs the initialiser at _ready() time, not at object construction. That matters here
@@ -85,6 +125,29 @@ func _ready() -> void:
 	_push("contrast", contrast)
 	_push("saturation", saturation)
 	_push("quantize_gamma", quantize_gamma)
+	_push("eigengrau_color", eigengrau_color)
+	_push("darkness_threshold", darkness_threshold)
+	_push("scotopic_gain", scotopic_gain)
+	_push("rod_ceiling", rod_ceiling)
+	_push("noise_intensity", noise_intensity)
+	_push("noise_rate", noise_rate)
+	_push("desaturation_amount", desaturation_amount)
+
+
+## How dark-adapted the viewer's eyes currently are: 1 = fully night-adapted, 0 = just blinded.
+##
+## A METHOD, not an @export, and the difference is the point. Everything above is a look knob Maksim
+## drags in the Inspector and leaves alone. This one is written every frame from outside, by
+## entities/player/vision.gd, and an Inspector slider that something else fights you for is a
+## slider that lies. So the only way in is a call, and the caller is wired explicitly in
+## scenes/main.gd and dev/dev_floor.gd rather than reaching for us on its own.
+##
+## What this node does NOT learn by receiving it: anything about the game. This is a float between
+## 0 and 1, exactly like `contrast`. That the number happens to be computed from lamps is knowledge
+## that lives entirely in vision.gd, which is what keeps the header's promise above — the moment
+## this file starts asking the world how bright it is, the light rules have a second home.
+func set_eye_adaptation(value: float) -> void:
+	_push("eye_adaptation", clampf(value, 0.0, 1.0))
 
 
 ## Sets the low-resolution 3D render and tells the shader how big a rendered pixel came out.
@@ -165,3 +228,33 @@ func _set_saturation(value: float) -> void:
 func _set_quantize_gamma(value: float) -> void:
 	quantize_gamma = value
 	_push("quantize_gamma", quantize_gamma)
+
+func _set_eigengrau_color(value: Color) -> void:
+	eigengrau_color = value
+	# A `source_color` vec3 uniform takes a Color straight — Godot converts, and it keeps the
+	# Inspector's colour picker instead of three anonymous float sliders.
+	_push("eigengrau_color", eigengrau_color)
+
+func _set_darkness_threshold(value: float) -> void:
+	darkness_threshold = value
+	_push("darkness_threshold", darkness_threshold)
+
+func _set_scotopic_gain(value: float) -> void:
+	scotopic_gain = value
+	_push("scotopic_gain", scotopic_gain)
+
+func _set_rod_ceiling(value: float) -> void:
+	rod_ceiling = value
+	_push("rod_ceiling", rod_ceiling)
+
+func _set_noise_intensity(value: float) -> void:
+	noise_intensity = value
+	_push("noise_intensity", noise_intensity)
+
+func _set_noise_rate(value: float) -> void:
+	noise_rate = value
+	_push("noise_rate", noise_rate)
+
+func _set_desaturation_amount(value: float) -> void:
+	desaturation_amount = value
+	_push("desaturation_amount", desaturation_amount)

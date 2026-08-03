@@ -161,8 +161,53 @@ var _body_radius := 0.0              ## horizontal half-width of the collision s
 var _spill_points := PackedVector3Array()  ## surfaces this creature can see right now; refilled by _look_around()
 var _looked := false                 ## has the fan been cast this scan? (memoisation — see _light_visible)
 
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# DEBUG TRACE — the creature's black-box recorder. Scaffolding, and it changes no behaviour.
+#
+# Perception here is a tree of cheap tests with early exits: between 3 and ~120 rays per scan,
+# each answering a different question, most of them never cast because an earlier one succeeded.
+# None of that is visible from outside, and NONE OF IT CAN BE RECONSTRUCTED BY AN OBSERVER — a
+# debug node that re-derived the rays would be a second implementation of the light rules, free
+# to disagree with this one. A disagreeing debugger is worse than none: you would be reading a
+# picture of a creature that does not exist.
+#
+# So the creature records what it ACTUALLY did, and something else draws the recording. The
+# recorder writes only; nothing in the brain ever reads `_trace`, and removing every line of it
+# would leave behaviour bit-identical.
+#
+# WHY `static`, and this is not a singleton by the back door. It is one boolean shared by the
+# script rather than by any instance, so `dev/debug_view.gd` flips it once and every creature that
+# exists — or is ever built from this scene — obeys. The alternative, walking the "creatures"
+# group and setting a flag per node, would miss anything spawned later and, more usefully, would
+# be reset by `reload_current_scene()`. A static survives the restart, so `F4` and dying keep the
+# view you had switched on. Note the direction of knowledge is still one-way: the debug node knows
+# this script exists; this script knows nothing about the debug node, the player, or the viewer.
+static var debug_trace := false
+
+## Rays cast during the LAST COMPLETED SCAN, cleared at the top of `_perceive()`. That lifetime is
+## deliberate and it is what makes the display readable: a scan fires every `rescan_min..rescan_max`
+## seconds, so the picture holds for a fifth of a second instead of strobing per frame.
+var _trace: Array[Dictionary] = []
+
+## Every member of "lights" this creature considered last scan and whether it cleared the distance
+## gate. Separate from `_trace` because these are not rays — a candidate rejected on distance costs
+## nothing and is exactly the case you need to see when a creature ignores a lamp you expected it
+## to notice.
+var _gate: Array[Dictionary] = []
+
+## The `_lamp_reachable()` ray. A SINGLE SLOT, not an entry in `_trace`, and the reason is a bug
+## waiting to happen: that ray is cast from `_arrived()` EVERY FRAME while a target is held, not
+## once per scan. Appending it to an array cleared only on rescan would grow it without bound
+## between scans.
+var _reach_ray: Dictionary = {}
+
 func _ready() -> void:
 	_body_radius = _measure_body_radius()
+
+	# Findable by role, not by path — the same mechanism `world/lamp.gd` uses for "lights"/"lamps"
+	# and `world/exit.gd` for "exits". Nothing in the brain reads this group; it exists so an
+	# observer can enumerate creatures without a hardcoded node path into a floor's layout.
+	add_to_group("creatures")
 
 	# Seed the wander heading from the creature's editor facing, so its initial groping
 	# direction is a design choice. Fall back to FORWARD if it points straight up/down.
@@ -297,11 +342,23 @@ func _steer(desired: Vector3, base_speed: float, delta: float) -> void:
 ##      rejected was a record that OUTLIVES perception, because that is the seed of «заметил / ищет /
 ##      забыл»; a preference among things currently in view is not one.
 func _perceive() -> Node3D:
+	# A scan is the unit of the recording: everything below belongs to THIS scan and replaces the
+	# last one wholesale. Guarded rather than cleared unconditionally so that with the trace off the
+	# arrays stay empty and cost nothing at all.
+	if debug_trace:
+		_trace.clear()
+		_gate.clear()
+
 	var seen: Array = []
 	for l in get_tree().get_nodes_in_group("lights"):
 		if l is Node3D:
 			var reach: float = l.call("current_reach") if l.has_method("current_reach") else 0.0
 			var d: float = l.global_position.distance_to(global_position)
+			# Recorded BEFORE the gate, so rejects are recorded too — a lamp that never became a
+			# candidate is the single most common reason a creature "ignores" a light, and it leaves
+			# no other trace anywhere because it costs not one ray.
+			if debug_trace:
+				_gate.append({"lamp": l, "distance": d, "reach": reach, "passed": d <= sense_radius + reach})
 			if d <= sense_radius + reach:
 				# `cost` is a SORT KEY ONLY and deliberately not stored anywhere a later reader could
 				# mistake it for a distance — `_light_visible` below takes entries 1 and 2, and
@@ -350,6 +407,10 @@ func _is_lit(point: Vector3, lamp: Node3D) -> bool:
 	# know what a rectangle is, and then what a cone is, and then it would need a branch per light
 	# type — the fork this project has been deleting rather than growing.
 	if not lamp.call("lights_point", point):
+		# Failed the SHAPE question: this point is outside the lamp's throw or behind its emitter.
+		# No ray was cast, and telling that apart from "shadowed" is the whole value of recording it.
+		if debug_trace:
+			_trace.append({"kind": "point", "at": point, "verdict": "outside", "lamp": lamp})
 		return false
 	# THE OCCLUSION QUESTION BELONGS HERE, because the exclusion list is ours. Fired from the point
 	# on the emitting SURFACE nearest the target, not from the lamp's origin: for a 3 m tube those
@@ -358,9 +419,18 @@ func _is_lit(point: Vector3, lamp: Node3D) -> bool:
 	var to_spot := from.distance_to(point)
 	var params := PhysicsRayQueryParameters3D.create(from, point, WORLD_MASK, [get_rid()])
 	var shadow := get_world_3d().direct_space_state.intersect_ray(params)
-	if shadow.is_empty():
-		return true
-	return from.distance_to(shadow.position) >= to_spot - SHADOW_BIAS
+	# Collapsed from two early returns into one value SO THAT IT CAN BE RECORDED. The logic is
+	# unchanged — clear ray, or a hit no nearer than the point itself minus the bias.
+	var lit := shadow.is_empty() or from.distance_to(shadow.position) >= to_spot - SHADOW_BIAS
+
+	# The emitter-side leg. This is the ray with no other way of being seen: it does not start at
+	# the creature, it starts at the lamp, and it is the one that makes sight through solid
+	# geometry impossible. A creature that "should" see a lamp and does not is nearly always losing
+	# it here.
+	if debug_trace:
+		_trace.append({"kind": "shadow", "from": from, "to": point, "blocked": not lit, "lamp": lamp})
+		_trace.append({"kind": "point", "at": point, "verdict": "lit" if lit else "shadowed", "lamp": lamp})
+	return lit
 
 ## Look around and remember every surface within reach of the eye. Lamp-independent on purpose:
 ## what a creature can SEE depends only on where it stands, so this is cast once and every candidate
@@ -398,17 +468,51 @@ func _look_around() -> void:
 		# The fan reaches exactly `sense_radius` — no new knob, and the principled length: that
 		# number already means "how far this creature reaches for glow", and now it means it
 		# literally. A lit surface beyond it is out of range by definition.
+		var reach_to := global_position + dir * sense_radius
 		var params := PhysicsRayQueryParameters3D.create(
-			global_position, global_position + dir * sense_radius, WORLD_MASK, [get_rid()])
+			global_position, reach_to, WORLD_MASK, [get_rid()])
 		var hit := space.intersect_ray(params)
 		if not hit.is_empty():
 			_spill_points.append(hit.position)
+			if debug_trace:
+				_trace.append({"kind": "spill", "from": global_position, "to": hit.position, "blocked": true})
+		# A fan ray that hits NOTHING contributes no candidate point — it is a bearing into open
+		# space. Recorded anyway, because a fan that mostly misses is the readable symptom of a
+		# creature standing in a room too large for its `sense_radius`.
+		elif debug_trace:
+			_trace.append({"kind": "spill", "from": global_position, "to": reach_to, "blocked": false})
 
 ## Parked at a light and feeding. Asked by the audio component, which turns it into a continuous
 ## hungry↔fed value of its own; the creature keeps no hunger number, so nothing here can drift into
 ## being a fourth state. Read-only: hunger is not a thing this node has, it is a thing the sound has.
 func is_drinking() -> bool:
 	return _state == State.DRINKING
+
+## Everything an observer needs to draw what this creature just did. READ-ONLY and side-effect free:
+## it starts nothing, clears nothing, and casts no ray. Calling it a hundred times a second changes
+## the creature's behaviour not at all — which is the property that makes it safe for a debug view
+## and would be lost the moment it triggered a scan "so the display is fresh".
+##
+## Note the shape of the dependency, because it is the same one as `is_drinking()` and it matters:
+## the creature ANSWERS questions, it does not ask any. Nothing here takes an argument, nothing here
+## looks up who is calling, and there is no reference to the player, the camera or the debug node on
+## either side of the call. The observer decides what to do with the answer.
+##
+## The arrays are handed over by reference rather than duplicated. That is deliberate: the reader is
+## a debug view drawing this frame, and a copy of ~120 dictionaries per creature per frame would be
+## real cost for no benefit. The contract is simply that the reader does not write to them.
+func debug_snapshot() -> Dictionary:
+	return {
+		"state": State.keys()[_state],
+		"target": _target,
+		"position": global_position,
+		"heading": _heading,
+		"sense_radius": sense_radius,
+		"stop_distance": stop_distance,
+		"trace": _trace,
+		"gate": _gate,
+		"reach_ray": _reach_ray,
+	}
 
 func _is_live(l: Node) -> bool:
 	return is_instance_valid(l) and l.is_in_group("lights")
@@ -466,9 +570,17 @@ func _lamp_reachable(lamp: Node3D) -> bool:
 	var target: Vector3 = lamp.call("emitter_point_toward", global_position)
 	var params := PhysicsRayQueryParameters3D.create(global_position, target, WORLD_MASK, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(params)
-	if hit.is_empty():
-		return true
-	return global_position.distance_to(hit.position) >= global_position.distance_to(target) - mount_slack
+	# One value rather than two returns, again only so the answer can be recorded with the ray.
+	var reachable := hit.is_empty() or global_position.distance_to(hit.position) >= global_position.distance_to(target) - mount_slack
+	if debug_trace:
+		_reach_ray = {
+			"from": global_position,
+			"to": target,
+			"stopped_at": target if hit.is_empty() else hit.position,
+			"reachable": reachable,
+			"lamp": lamp,
+		}
+	return reachable
 
 ## QUESTION 2 proper: can this creature see light from this lamp? Cheap test first, fan second.
 func _light_visible(lamp: Node3D) -> bool:
@@ -513,8 +625,18 @@ func _ray_reaches_glow(target: Vector3, lamp: Node3D) -> bool:
 	var params := PhysicsRayQueryParameters3D.create(global_position, target, WORLD_MASK, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(params)
 	if hit.is_empty():
+		# Nothing in the way at all — the bulb itself is in view. Lamps carry no collider, so "no
+		# hit" IS "I can see the fixture".
+		if debug_trace:
+			_trace.append({"kind": "aim", "from": global_position, "to": target, "blocked": false, "verdict": "bulb", "lamp": lamp})
 		return true
-	return _is_lit(hit.position, lamp)
+	# Hoisted into a variable purely so the verdict can be recorded alongside the ray that produced
+	# it; `_is_lit` also records its own entries for the same point, which is what lets you see the
+	# two questions answered separately.
+	var lit := _is_lit(hit.position, lamp)
+	if debug_trace:
+		_trace.append({"kind": "aim", "from": global_position, "to": hit.position, "blocked": true, "verdict": "lit" if lit else "dark", "lamp": lamp})
+	return lit
 
 ## WHERE A SEEKING CREATURE WANTS TO GO — routing the body (not a point) past corners. Straight while
 ## the way is clear; nudge away from a corner the thin sight ray cleared; hug the wall toward the

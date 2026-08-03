@@ -4,9 +4,13 @@
 ; default path for `audio/buses/default_bus_layout` — which is why creating it here needs no
 ; edit to project.godot (CLAUDE.md forbids touching that file).
 ;
-; Three game buses, all sending to Master, so each sound family can be muted or balanced on its
+; Four game buses, all sending to Master, so each sound family can be muted or balanced on its
 ; own while tuning: lamps are a continuous bed, creatures are the thing you are listening FOR,
-; and mushroom impacts are transients that would otherwise fight the mix during a tuning pass.
+; mushroom impacts are transients that would otherwise fight the mix during a tuning pass, and
+; World is the building itself — the wind through a люк, heard as a beacon from across the floor
+; and again in your own ears on the way down. It is on its own bus because it competes directly
+; with the creature voices for the same job (telling you where something is in the dark), and
+; balancing those two against each other is a pass you will want to do without the lamps in the way.
 ;
 ; Bus 0 is always Master and has no `send` — it IS the output. Every other bus names the bus it
 ; feeds. Editable live in the editor's bottom "Audio" panel; if you rearrange it there, use
@@ -36,3 +40,9 @@ bus/3/mute = false
 bus/3/bypass_fx = false
 bus/3/volume_db = 0.0
 bus/3/send = &"Master"
+bus/4/name = &"World"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Master"

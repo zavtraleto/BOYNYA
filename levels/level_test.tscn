@@ -1,7 +1,6 @@
-[gd_scene format=3 uid="uid://tvr07chyhhgr"]
+[gd_scene format=3 uid="uid://fytj5e5d2m76"]
 
-[ext_resource type="PackedScene" uid="uid://bpovpw0ov5xiw" path="res://world/hatch.tscn" id="3_hatch"]
-[ext_resource type="PackedScene" uid="uid://ck82sd11elvdh" path="res://world/arrival_hatch.tscn" id="4_arrival"]
+[ext_resource type="Script" uid="uid://c8bhlc6krmb1u" path="res://world/spawn_point.gd" id="2_3wh16"]
 [ext_resource type="PackedScene" path="res://world/lamp_area.tscn" id="5_area"]
 
 [sub_resource type="Environment" id="Environment_room"]
@@ -30,21 +29,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 use_collision = true
 size = Vector3(40, 1, 40)
 
-[node name="Hatch" parent="Floor" unique_id=1875564929 instance=ExtResource("3_hatch")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
-
 [node name="Ceiling" type="CSGBox3D" parent="." unique_id=2125121743]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.85699, 0)
 use_collision = true
 size = Vector3(40, 1, 40)
 
-[node name="ArrivalHatch" parent="Ceiling" unique_id=2080471061 instance=ExtResource("4_arrival")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -16)
-
 [node name="WallNorth" type="CSGBox3D" parent="." unique_id=259423094]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 19.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 3, 19.5)
 use_collision = true
-size = Vector3(40, 6, 1)
+size = Vector3(18.8, 6, 1)
+
+[node name="WallNorth2" type="CSGBox3D" parent="." unique_id=259423095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 3, 19.5)
+use_collision = true
+size = Vector3(18.8, 6, 1)
 
 [node name="WallSouth" type="CSGBox3D" parent="." unique_id=1459399516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -19.5)
@@ -61,26 +59,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 3, 0)
 use_collision = true
 size = Vector3(1, 6, 40)
 
-[node name="LampSmallSquareA" parent="." instance=ExtResource("5_area")]
+[node name="LampSmallSquareA" parent="." unique_id=66518016 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, -13)
 area_size = Vector2(0.6, 0.6)
 
-[node name="LampSmallSquareB" parent="." instance=ExtResource("5_area")]
+[node name="LampSmallSquareB" parent="." unique_id=1939257175 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, -13)
 area_size = Vector2(0.6, 0.6)
 
-[node name="LampTubeA" parent="." instance=ExtResource("5_area")]
+[node name="LampTubeA" parent="." unique_id=733616482 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, 0)
 area_size = Vector2(3, 0.2)
 
-[node name="LampTubeB" parent="." instance=ExtResource("5_area")]
+[node name="LampTubeB" parent="." unique_id=416533975 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, 0)
 area_size = Vector2(3, 0.2)
 
-[node name="LampBigSquareA" parent="." instance=ExtResource("5_area")]
+[node name="LampBigSquareA" parent="." unique_id=675031381 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -9, 5.9, 13)
-area_size = Vector2(1, 1)
 
-[node name="LampBigSquareB" parent="." instance=ExtResource("5_area")]
+[node name="LampBigSquareB" parent="." unique_id=1340052669 instance=ExtResource("5_area")]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 9, 5.9, 13)
-area_size = Vector2(1, 1)
+
+[node name="SpawnPoint" type="Marker3D" parent="." unique_id=1579139335]
+transform = Transform3D(0.9989047, -0.030921187, -0.035118796, 0.005201105, 0.81926066, -0.5733977, 0.04650153, 0.572587, 0.8185242, -14.698568, 1.76675, 13.43566)
+script = ExtResource("2_3wh16")

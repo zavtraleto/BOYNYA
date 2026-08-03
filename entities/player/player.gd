@@ -7,11 +7,29 @@ const LedgeDetector = preload("res://entities/player/ledge_detector.gd")
 ## the other would be a bug, not a variant.
 const HELD_SVETOVIK := preload("res://entities/throwables/held_svetovik.tscn")
 
-## Emitted the moment a creature touches us, just before the floor reloads. This is a SEAM,
-## not a feature: nothing listens yet. A future death fade / caught-sound / stat counter
-## hangs off this signal without having to restructure the death path. Signals are the
-## observer pattern — the player announces "I died" and doesn't care who (if anyone) hears.
+## Emitted the moment a creature touches us. `scenes/main.gd` listens and restarts the floor;
+## a future death fade / caught-sound / stat counter hangs off the same signal without touching
+## the death path. Signals are the observer pattern — the player announces "I died" and does not
+## know, or care, who hears it. That indifference is what lets the restart live somewhere else:
+## the player cannot reload the floor itself any more, because it does not know which floor it
+## is standing on.
 signal died
+
+## THERE IS NO FALL STATE HERE ANY MORE, and the absence is worth a note because it used to be one
+## of the busier things in this file.
+##
+## When the exit was a люк, falling through it was a mode: `_falling`, a `begin_fall()` entry point
+## the hatch called on us, `fall_began`/`fall_ended` signals driving a wind that had to live on the
+## player (the floor died mid-drop and would have taken the sound with it), downward velocity
+## carried across the swap, the view refusing to be re-aimed, and horizontal input disabled so you
+## could not drift out from under the ceiling hole you were about to arrive through. All of it
+## existed so that one fall could survive the world being deleted underneath it.
+##
+## The exit is now a doorway onto a void: you walk out of an opening, fall in the dark, and are
+## caught 25 m down by an `Area3D` that ends the floor. Nothing has to survive the swap, because the
+## swap happens at the bottom of that drop where the screen is already black — so falling is just
+## gravity with no floor under you (`_process_normal`'s ordinary airborne branch), no flag, no
+## signal, and no sound of ours to carry across. A sound made by a PLACE belongs to the place.
 
 enum State { NORMAL, HANGING, MANTLING }
 
@@ -37,7 +55,11 @@ enum State { NORMAL, HANGING, MANTLING }
 @export_group("Inventory")
 ## Per-floor stock carried in the pocket. This is the live remaining count — it is
 ## decremented in place as you take mushrooms out. It is a PRIMARY difficulty knob:
-## DESIGN.md "Лимит Световиков — обязателен, не опционален". A floor scene sets these.
+## DESIGN.md "Лимит Световиков — обязателен, не опционален".
+##
+## These `@export`s are only the Inspector defaults on `player.tscn` — a starting value to see in
+## the editor. The authoritative per-floor stock lives on that floor's `SpawnPoint`
+## (`world/spawn_point.gd`) and overwrites these through `enter_floor()` every time a floor loads.
 @export var svetovik_pocket := 3
 @export var svetoed_pocket := 3
 
@@ -50,6 +72,11 @@ enum State { NORMAL, HANGING, MANTLING }
 @onready var hand_left: Node3D = $Camera3D/HandLeft  ## left hand: Svetoed
 @onready var ledge_detector: LedgeDetector = $LedgeDetector
 @onready var hud = $HUD/Crosshair                    ## bottom-left pocket counter (hud.gd); we own it, so we push counts down
+## Dark adaptation of these eyes (vision.gd). We do not USE it — it is exposed only so the shell
+## can connect its `adaptation_changed` to the screen pass, which is a wiring job and therefore the
+## shell's. Deliberately no relaying signal of our own: a re-emit here would be a second name for
+## the same event and one more place for it to go stale.
+@onready var vision: Node = $Camera3D/Vision
 ## Contact-with-creature kill is detected PLAYER-SIDE (project invariant): this Area3D rides on
 ## us and reports creatures that overlap it. The creature never references us, has no collision
 ## callback pointing our way — a creature is a function of light only. The dependency lives here.
@@ -66,6 +93,11 @@ var _dead := false
 ## because every check we make on it here is just "is something in the hand".
 var held_visual: Node3D = null               ## Svetovik in the right hand — dim, then loud
 var held_visual_left: MeshInstance3D = null  ## Svetoed mesh in the left hand (inert: it eats light, it has none to give)
+
+## The floor we are currently standing on, handed to us by `scenes/main.gd` via `enter_floor()`.
+## Thrown mushrooms are parented here so they die with the floor. Null only before the first
+## floor loads, which is one frame at startup and never again.
+var _floor_root: Node3D = null
 
 var _auto_supply := false                 ## DEBUG toggle (M): when on, hands auto-reload forever and the pocket never drains
 var _lamp_debug := false                  ## DEBUG toggle (F3): show the nearest lamp's live audio parameters
@@ -87,21 +119,86 @@ func _ready() -> void:
 	# identify the body, and we never have to name the player from a creature's side.
 	kill_zone.body_entered.connect(_on_kill_zone_body_entered)
 
-## A creature touched us → die and restart the floor. We reload the WHOLE current scene
-## (main.tscn = Player + floor) rather than hand-resetting state: reload rebuilds every node
-## from its authored values, so the player returns to the start, the pocket refills to its
-## scene-set stock, every creature snaps back to its spawn, and lamp energy resets — all for
-## free, no per-node reset code. Matches the short-floor design ("этаж заново").
+## A creature touched us → announce it and stop. We do NOT restart anything ourselves.
 ##
-## The reload is DEFERRED. `body_entered` is emitted mid-physics-flush, while the physics
-## server is still iterating bodies; freeing and rebuilding the whole tree at that instant is
-## unsafe. `call_deferred` queues the call to run at idle time, after the frame settles.
+## We used to call `reload_current_scene()` here, which worked only while `main.tscn` contained
+## exactly one hardcoded floor — reloading it happened to mean "this floor again". Now that floors
+## are swapped under us (`scenes/main.gd`), the current scene is the whole run, and reloading it
+## would drop the player back on the FIRST floor instead of the one they died on. Only the shell
+## knows which floor is live, so restarting is its call. We just report the fact.
+##
+## `_dead` still latches: nothing here stops the game, so a second creature overlapping in the
+## frames before the deferred rebuild actually runs must not fire the death path twice.
+## `enter_floor()` clears it as part of arriving on a floor.
 func _on_kill_zone_body_entered(_body: Node) -> void:
 	if _dead:
 		return
 	_dead = true
 	died.emit()
-	get_tree().call_deferred("reload_current_scene")
+
+## Arrive on a floor — first entry, next floor, or a restart after death; all three are this one
+## call. Invoked by `scenes/main.gd`, which has already moved us to the floor's SpawnPoint.
+##
+## This method exists because the player now OUTLIVES the floor. Previously every reset came free:
+## the scene reloaded, this node was rebuilt from `player.tscn`, and `_ready()` established the
+## starting state. Nothing rebuilds us any more, so everything that used to be implied by "a fresh
+## node" has to be said out loud here. That is the real cost of a persistent player, and it is
+## paid entirely in this one function.
+##
+## `floor_root` is handed DOWN by the node that owns the floor rather than looked up with
+## `get_node("../../")` — an owner injecting a reference into what it owns, the same direction as
+## the HUD counts below. Upward lookups by path are what this project avoids.
+func enter_floor(floor_root: Node3D, yaw: float, svetovik: int, svetoed: int) -> void:
+	_floor_root = floor_root
+
+	_dead = false
+
+	# VELOCITY. `CharacterBody3D.velocity` persists across the teleport — this node is not rebuilt —
+	# so arriving with whatever we were moving at would mean stepping out of a doorway on one floor
+	# and shooting sideways across the next. Every arrival is a full stop.
+	#
+	# This used to be a conditional: downward speed was KEPT (capped) when we arrived mid-fall, so
+	# the drop through a люк would read as one continuous event across the cut. There is no such
+	# arrival any more — the card holds the screen until after we are standing here — so the special
+	# case and the `arrival_speed_max` knob that tuned it are both gone.
+	velocity = Vector3.ZERO
+
+	# A player killed mid-climb would otherwise arrive still driving toward a ledge that no longer
+	# exists — HANGING and MANTLING move us along a stored path, they do not read input.
+	state = State.NORMAL
+
+	# WHERE WE ARE LOOKING. Yaw comes from the floor — this is what the SpawnPoint's rotation is FOR
+	# — and pitch is levelled. Without the reset you would arrive on a restart still looking at the
+	# ceiling you died looking at.
+	#
+	# This is now UNCONDITIONAL, and that is the visible half of the whole redesign. It used to be
+	# skipped while falling, because re-aiming the view mid-drop would announce the cut louder than
+	# anything else could: the eye forgives a world that changes, not a head that turns by itself.
+	# The card takes that job over by simply not letting you look at the moment, so the arriving
+	# floor is once again allowed to decide which way you face — and `world/spawn_point.gd`'s
+	# rotation went from a suggestion to an instruction because of it.
+	#
+	# Yaw still arrives as an ARGUMENT rather than being written onto us by the shell. That part is
+	# not leftover: the shell tells us how this floor would like us to stand, and we are the ones
+	# who apply it. Owning our own transform is why nothing else has to know how we arrived.
+	rotation.y = yaw
+	camera.rotation.x = 0.0
+
+	# Hands start EMPTY on every floor, exactly as they do on a fresh run. A Svetovik in the right
+	# hand is a live node carrying a waking lamp, so leaving one there would also carry its light
+	# into the next floor.
+	if is_instance_valid(held_visual):
+		held_visual.queue_free()
+	held_visual = null
+	if is_instance_valid(held_visual_left):
+		held_visual_left.queue_free()
+	held_visual_left = null
+
+	# The floor's own stock overwrites whatever is left of the last floor's. The pocket is a
+	# per-floor difficulty knob, so the count is granted by the floor, not carried between them.
+	svetovik_pocket = svetovik
+	svetoed_pocket = svetoed
+	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -229,7 +326,13 @@ func _throw() -> void:
 	# RigidBody physics stays sane and it clears the player capsule.
 	var spawn_pos := hand.global_position + dir * 0.3
 	var prop = svetovik_scene.instantiate()
-	get_tree().current_scene.add_child(prop)
+	# Parented to the FLOOR, not to `get_tree().current_scene`. The current scene is now the run
+	# shell (`main.tscn`), which outlives every floor — so a Svetovik parented there would still be
+	# lying on the ground after the next floor loads, and it carries a lamp that sits in the
+	# "lights" group. Creatures on the new floor would seek a light belonging to the previous one:
+	# the *Light does not cross floors* invariant, broken by nothing but a parenting choice.
+	# Under the floor, it is torn out of the tree with the floor and stops existing with it.
+	_floor_root.add_child(prop)
 	prop.throw(dir * throw_force, Transform3D(Basis.IDENTITY, spawn_pos))
 
 	# Real inventory: the hand stays empty until you take out the next one. The debug auto-supply
@@ -251,7 +354,8 @@ func _throw_svetoed() -> void:
 	var spawn_pos := hand_left.global_position + dir * 0.3
 	var xform := Transform3D(Basis.IDENTITY, spawn_pos)
 	var prop = svetoed_scene.instantiate()
-	get_tree().current_scene.add_child(prop)
+	# Same reasoning as the Svetovik throw above: it belongs to the floor, and dies with it.
+	_floor_root.add_child(prop)
 
 	# Lock the lit source under the crosshair (if any) and home to it; a whiff falls inert.
 	var target := _aimed_lit_light()
@@ -403,9 +507,17 @@ func _process_normal(delta: float) -> void:
 	else:
 		velocity += get_gravity() * delta
 		# Airborne with jump held: reach for a ledge.
+		#
+		# This used to be blocked while dropping through a люк — the shaft was a committed fall, and
+		# catching a lip halfway down would have stranded you on a floor whose exit had already fired
+		# and could not fire again. Neither half of that is true now: an exit fires from the bottom
+		# of the void, not on the way in, so grabbing something on the way down is just grabbing
+		# something, and the run is exactly where you left it.
 		if Input.is_action_pressed("jump") and _try_grab_ledge():
 			return
 
+	# Falling out of the doorway takes no special case: there is nothing to hit in the void, and
+	# nothing on the next floor you have to land on top of, so full air control is harmless.
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if direction:
 		velocity.x = direction.x * speed

@@ -12,10 +12,10 @@ Design model: `docs/DESIGN.md`. Build state: `docs/STATE.md`. Rejected approache
 
 ```
 entities/   gameplay actors: player/, creatures/, throwables/ (svetovik, svetoed)
-world/      floor props: lamp, wall_slab, finish_zone
+world/      floor props: lamp, wall_slab, exit, spawn_point
 levels/     floor scenes;  scenes/main.tscn is the entry scene
 rendering/  screen-space passes: retro_post (big pixels + colour quantization + dithering)
-dev/        sandbox stage (dev_world) — scaffolding, not shipping gameplay
+dev/        sandbox stage (dev_floor) — scaffolding, not shipping gameplay; owns its own player, run with F6
 docs/       DESIGN · STATE · DECISIONS · TUNING · INBOX · TASKS
 ```
 
@@ -44,7 +44,7 @@ These are stated as bare rules; the reasoning and the rejected alternatives behi
 
 **Creature navigation stays dimension-agnostic.** Wall-following resolves via collision query, never a hardcoded axis or assumed flat floor. Do not bake flatness in.
 
-**Light does not cross floors.** A creature only ever queries light sources on its own floor. A hatch is a hole and a transition to the next level — not a light channel. Never implement light propagation, visibility, or creature awareness between floors, and never let a light query reach outside the current floor's scene.
+**Light does not cross floors.** A creature only ever queries light sources on its own floor. An exit is a doorway onto empty space and a transition to the next level — not a light channel. Never implement light propagation, visibility, or creature awareness between floors, and never let a light query reach outside the current floor's scene.
 
 **Never write code that assumes an unlimited supply of Svetoviks.** A per-floor limit is a primary difficulty knob.
 
@@ -77,7 +77,7 @@ Design docs are in Russian; code is always English. Use exactly these identifier
 | площадь излучателя | `emitter_area` |
 | гнездо | `nest` |
 | этаж | `floor` |
-| люк | `hatch` |
+| выход (проём + пустота за ним) | `Exit` (`world/exit.tscn`) |
 
 Do not invent synonyms (`LightMushroom`, `Glowball`, `Lantern`). If a new design term needs a code name, add it to this table in the same change.
 
@@ -167,4 +167,13 @@ the players correctly (verified: `playing` is already false by `_exit_tree`), bu
 `AudioStreamPlaybackWAV` objects are only reclaimed on the next audio mix callback, which never
 arrives before engine cleanup. It is shutdown ordering inside the engine, not reachable from
 GDScript, and it does not happen on a normal quit. N and M scale with how many looping sounds were
-active — currently 7 and 3 for `main.tscn`. **Anything else in the output is real.**
+active, so they are a property of the SCENE, not a fixed pair — measured 2026-08-02:
+
+| scene | N | M | what is looping |
+| --- | --- | --- | --- |
+| `scenes/main.tscn` (→ `level_1`) | 8 | 3 | 3 lamp hums + 1 creature voice |
+| `dev/dev_floor.tscn` | 13 | 3 | 4 lamp hums + 3 creature voices |
+
+Run a non-entry scene by naming it: `... --headless --path . res://dev/dev_floor.tscn --quit-after 120`.
+**Anything else in the output is real.** One exception that is not: `McpInteractionServer: Failed to
+listen on port 9090` just means the editor is already open and holding the port.

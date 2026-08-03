@@ -1,21 +1,80 @@
 [gd_scene format=3 uid="uid://qv71ut0ddo0e"]
 
-[ext_resource type="PackedScene" uid="uid://bp6lcc8e7l2r" path="res://entities/player/player.tscn" id="1_c7wk2"]
+[ext_resource type="Script" uid="uid://ixu3kvlyua2o" path="res://dev/dev_floor.gd" id="1_dev"]
+[ext_resource type="PackedScene" uid="uid://bp6lcc8e7l2r" path="res://entities/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://cn1h32gnnomm8" path="res://world/lamp_area.tscn" id="4_area"]
+[ext_resource type="PackedScene" uid="uid://ooo2i5xuoknd" path="res://entities/creatures/creature.tscn" id="6_mabx5"]
+[ext_resource type="PackedScene" path="res://rendering/retro_post.tscn" id="6_post"]
+[ext_resource type="Script" uid="uid://dla8kt3l281rr" path="res://dev/debug_view.gd" id="7_debug"]
 
-[sub_resource type="Environment" id="Environment_k21w0"]
+[sub_resource type="Environment" id="Environment_dev"]
+background_mode = 1
+background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.09, 0.1, 1)
+ambient_light_energy = 0.0
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.1
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
+fog_light_energy = 0.0
+fog_density = 0.05
 
-[node name="SoundFloor" type="Node3D" unique_id=925841726]
+[node name="DevFloor" type="Node3D" unique_id=1998530458]
+script = ExtResource("1_dev")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=643406267]
-environment = SubResource("Environment_k21w0")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1970741595]
+environment = SubResource("Environment_dev")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldEnvironment" unique_id=1459897011]
-transform = Transform3D(1, 0, 0, 0, 0.5452596, 0.8382672, 0, -0.8382672, 0.5452596, 0, 66.75133, 0)
-
-[node name="Floor" type="CSGBox3D" parent="." unique_id=894410372]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2462225, -0.4796772, -30.677921)
+[node name="Floor" type="CSGBox3D" parent="." unique_id=438527417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 use_collision = true
-size = Vector3(109.35083, 1, 142.75732)
+size = Vector3(50, 1, 30)
 
-[node name="Player" parent="." unique_id=1977613840 instance=ExtResource("1_c7wk2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 14)
+[node name="WallNorth" type="CSGBox3D" parent="." unique_id=1029361399]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 14.5)
+use_collision = true
+size = Vector3(50, 8, 1)
+
+[node name="WallSouth" type="CSGBox3D" parent="." unique_id=9321431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -14.5)
+use_collision = true
+size = Vector3(50, 8, 1)
+
+[node name="WallEast" type="CSGBox3D" parent="." unique_id=1463533230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 4, 0)
+use_collision = true
+size = Vector3(1, 8, 30)
+
+[node name="WallWest" type="CSGBox3D" parent="." unique_id=2099766547]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, 4, 0)
+use_collision = true
+size = Vector3(1, 8, 30)
+
+[node name="WallWest2" type="CSGBox3D" parent="." unique_id=335202122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.036499, 4.0000114, -4.2036133)
+use_collision = true
+size = Vector3(1, 8, 21.592773)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1522953995]
+transform = Transform3D(-0.32623646, 0.9452882, 2.8420793e-08, -0.08482385, -0.029274309, 0.99596584, 0.94147474, 0.32492036, 0.089733325, -13.615518, 14.00168, -4.2036133)
+visible = false
+
+[node name="LampSmallSquare" parent="." unique_id=1512954194 instance=ExtResource("4_area")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 8.780712, 7.9, 1.6731367)
+area_size = Vector2(0.6, 0.6)
+
+[node name="Player" parent="." unique_id=297929583 instance=ExtResource("2_player")]
+transform = Transform3D(-0.53734106, 0, -0.8433651, 0, 1, 0, 0.8433651, 0, -0.53734106, -22, 1, -10.169476)
+
+[node name="RetroPost" parent="." unique_id=1805978778 instance=ExtResource("6_post")]
+
+[node name="DebugView" type="Node3D" parent="." unique_id=1336346212]
+visible = false
+script = ExtResource("7_debug")
+
+[node name="Creature" parent="." unique_id=759679014 instance=ExtResource("6_mabx5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.302852, 3.0893207, 0)

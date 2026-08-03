@@ -62,7 +62,7 @@ extends Node3D
 ## events the player waits out; they are the slew rate of a continuous signal, the audio equivalent
 ## of thrown_body.gd's REST_SPEED rather than of its slide timer.
 @export var feed_time := 1.2          ## hungry -> fed
-@export var hunger_time := 4.0        ## fed -> hungry
+@export var hunger_time := 0.4        ## fed -> hungry
 
 @export_group("Turn one-shot")
 @export var turn_pitch_min := 0.92

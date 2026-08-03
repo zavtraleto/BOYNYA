@@ -3,8 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://cde6hqniibsg6" path="res://world/lamp.tscn" id="1_bt44k"]
 [ext_resource type="PackedScene" uid="uid://ooo2i5xuoknd" path="res://entities/creatures/creature.tscn" id="2_kx6l7"]
 [ext_resource type="Script" uid="uid://c8bhlc6krmb1u" path="res://world/spawn_point.gd" id="4_spawn"]
-[ext_resource type="PackedScene" uid="uid://tvr07chyhhgr" path="res://levels/level_test.tscn" id="5_next"]
-[ext_resource type="PackedScene" uid="uid://bpovpw0ov5xiw" path="res://world/hatch.tscn" id="6_hatch"]
+[ext_resource type="PackedScene" uid="uid://can7nti51d6vu" path="res://world/exit.tscn" id="6_exit"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -12,7 +11,6 @@ background_color = Color(0.039215688, 0.039215688, 0.047058824, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.08, 0.09, 0.1, 1)
 ambient_light_energy = 0.0
-tonemap_mode = 4
 glow_enabled = true
 glow_intensity = 0.9
 glow_bloom = 0.1
@@ -26,7 +24,7 @@ fog_density = 0.05
 [node name="Level1" type="Node3D" unique_id=740337742]
 
 [node name="SpawnPoint" type="Marker3D" parent="." unique_id=1534234618]
-transform = Transform3D(0.9989047, -0.030921187, -0.035118796, 0.005201105, 0.81926066, -0.5733977, 0.04650153, 0.572587, 0.8185242, -14.698568, 1.6, 14.852397)
+transform = Transform3D(0.9989047, -0.030921187, -0.035118796, 0.005201105, 0.81926066, -0.5733977, 0.04650153, 0.572587, 0.8185242, -16.469522, 1.6, 13.58264)
 script = ExtResource("4_spawn")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2065812068]
@@ -37,12 +35,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.452216, -0.4796772, -0.040
 use_collision = true
 size = Vector3(25.10144, 1, 36)
 
-[node name="Hatch" parent="Floor" unique_id=436716178 instance=ExtResource("6_hatch")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.552216, 0, 15.84047)
-next_floor = ExtResource("5_next")
-
 [node name="Ceiling" type="CSGBox3D" parent="." unique_id=1500200711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6115456, 6.1780844, -0.08094025)
+visible = false
 use_collision = true
 size = Vector3(25.10144, 1, 36)
 
@@ -52,9 +47,14 @@ use_collision = true
 size = Vector3(6, 6, 1)
 
 [node name="WallNorth2" type="CSGBox3D" parent="." unique_id=269294707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0720387, 2.9719148, 17.478233)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9024375, 2.9719148, 17.478233)
 use_collision = true
-size = Vector3(6, 6, 1)
+size = Vector3(1.6608751, 6, 1)
+
+[node name="WallNorth3" type="CSGBox3D" parent="." unique_id=269294708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2123985, 2.9719148, 17.478233)
+use_collision = true
+size = Vector3(1.7192031, 6, 1)
 
 [node name="WallSouth" type="CSGBox3D" parent="." unique_id=1459399516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.76001, 3, -17.5)
@@ -104,3 +104,9 @@ visible = false
 
 [node name="Creature1" parent="." unique_id=2082877519 instance=ExtResource("2_kx6l7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.848107, 2.25, 2)
+
+[node name="Creature1" parent="Creature1" unique_id=759679014 instance=ExtResource("2_kx6l7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5629587, 0.15947533, -12.925455)
+
+[node name="Exit" parent="." unique_id=888639097 instance=ExtResource("6_exit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.370595, 1.7152901, 19.34026)
